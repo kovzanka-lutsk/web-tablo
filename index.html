@@ -102,7 +102,6 @@
     try { localStorage.setItem("adj", adj); } catch (_) {}
     fit();
   });
-  document.addEventListener("click", () => !EXPORT && document.documentElement.requestFullscreen && document.documentElement.requestFullscreen());
 
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem("schedule")); } catch (e) {}
