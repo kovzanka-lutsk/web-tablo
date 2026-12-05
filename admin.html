@@ -22,6 +22,14 @@
   #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:#fff;border-top:2px solid #9cc7ff}
   #msg{text-align:center;font-size:14px;min-height:18px;margin-top:6px}
   small{opacity:.7}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .slot{border:2px solid #cfe3ff;border-radius:12px;padding:6px;background:#f6faff}
+  .th{aspect-ratio:16/9;background:#dfeeff;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.9}
+  .th img{width:100%;height:100%;object-fit:cover;display:block}
+  .nm{font-weight:700;font-size:14px;margin:6px 0 2px}
+  a.up{text-decoration:none;display:block}
+  .up{flex:1;text-align:center;background:#1c52d6;color:#fff;border-radius:10px;padding:9px 6px;font-weight:700;font-size:14px;cursor:pointer}
+  .mini{flex:none;width:44px;padding:8px 0;margin:0;font-size:15px}
 </style>
 </head>
 <body>
@@ -35,8 +43,17 @@
 
 <div id="app" style="display:none">
   <h1>Графік катання</h1>
+  <div class="row" style="margin-bottom:10px"><a href="#s1" class="up">Слайди ТВ 1 ↓</a><a href="#s2" class="up">Слайди ТВ 2 ↓</a></div>
   <div class="card"><small>Дати (показуються зверху)</small><input id="range" class="h" placeholder="30.11 - 06.12"></div>
   <div id="days"></div>
+
+  <h1 id="s1" style="margin-top:22px">Слайди ТВ 1</h1>
+  <div class="card"><small>Показуються після графіка: постійна → картинка сьогоднішнього дня → постійна. Зберігаються одразу.</small>
+    <div id="tv1" class="grid" style="margin-top:8px"></div></div>
+  <h1 id="s2">Слайди ТВ 2</h1>
+  <div class="card"><small>Показуються по колу в цьому порядку. Зберігаються одразу.</small>
+    <div id="tv2" class="grid" style="margin-top:8px"></div>
+    <label class="up" style="display:block;margin-top:10px">+ Додати картинки<input type="file" accept="image/*" multiple hidden data-up="tv2"></label></div>
   <button class="s" onclick="resetDemo()">Скинути до прикладу</button>
   <div id="bar"><button class="s" id="pngBtn" type="button" style="margin:0 0 6px">⬇ Завантажити графік як картинку (PNG)</button><button class="p" id="saveBtn" type="button" style="margin:0">Зберегти й показати на ТВ</button><div id="msg"></div></div>
 </div>
@@ -64,6 +81,7 @@ firebase.auth().onAuthStateChanged(async u => {
   } catch (e) { showMsg("Не вдалося прочитати базу (" + friendly(e) + "). Показано приклад."); }
   if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
   ui();
+  listenSlides();
 });
 function doLogin() {
   firebase.auth().signInWithEmailAndPassword($("#em").value, $("#pw").value)
@@ -145,6 +163,79 @@ async function exportPng() {
   btn.disabled = false;
 }
 $("#pngBtn").addEventListener("click", exportPng);
+
+/* ---------------- Слайди ---------------- */
+const SLOTS = [["mon","Понеділок"],["tue","Вівторок"],["wed","Середа"],["thu","Четвер"],["fri","П’ятниця"],["sat","Субота"],["sun","Неділя"],["always","Постійна (між усіма)"]];
+let meta1 = {}, meta2 = { order: [], items: {} }, slidesBound = false;
+const sdb = () => firebase.database();
+
+function listenSlides() {
+  if (slidesBound) return; slidesBound = true;
+  sdb().ref("slideMeta/tv1").on("value", s => { meta1 = s.val() || {}; renderSlides(); });
+  sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {} }; renderSlides(); });
+}
+function renderSlides() {
+  $("#tv1").innerHTML = SLOTS.map(([k, n]) => { const m = meta1[k]; return `<div class="slot">
+    <div class="th">${m ? `<img src="${m.th}">` : "немає"}</div><div class="nm">${n}</div>
+    <div class="row"><label class="up">${m ? "Замінити" : "Додати"}<input type="file" accept="image/*" hidden data-up="tv1" data-key="${k}"></label>
+    ${m ? `<button class="x mini" data-sdel="tv1" data-key="${k}">✕</button>` : ""}</div></div>`; }).join("");
+  $("#tv2").innerHTML = meta2.order.map((id, i) => { const m = meta2.items[id]; return `<div class="slot">
+    <div class="th">${m ? `<img src="${m.th}">` : "…"}</div><div class="nm">№ ${i + 1}</div>
+    <div class="row"><button class="s mini" data-smove="-1" data-key="${id}">↑</button><button class="s mini" data-smove="1" data-key="${id}">↓</button>
+    <button class="x mini" data-sdel="tv2" data-key="${id}">✕</button></div></div>`; }).join("") || "<small>Поки немає слайдів</small>";
+}
+
+function loadImage(file) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image();
+    i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error("не вдалося прочитати файл")); i.src = u; });
+}
+async function prepare(file) {
+  const im = await loadImage(file), W = im.naturalWidth, H = im.naturalHeight;
+  const draw = (maxW, maxH, q) => { const s = Math.min(1, maxW / W, maxH / H), c = document.createElement("canvas");
+    c.width = Math.round(W * s); c.height = Math.round(H * s); const x = c.getContext("2d");
+    x.fillStyle = "#031a52"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q); };
+  let img = draw(1920, 1080, .85);
+  for (const q of [.75, .65, .55]) if (img.length > 1100000) img = draw(1920, 1080, q);
+  return { img, th: draw(320, 180, .7) };
+}
+async function uploadSlide(tv, key, file) {
+  const { img, th } = await prepare(file), ts = Date.now(), up = {};
+  up[`slideData/${tv}/${key}`] = img;
+  if (tv === "tv1") up[`slideMeta/tv1/${key}`] = { ts, th };
+  else { up[`slideMeta/tv2/items/${key}`] = { ts, th }; meta2.order = meta2.order.concat(key); up["slideMeta/tv2/order"] = meta2.order; }
+  await sdb().ref().update(up);
+}
+document.addEventListener("change", async e => {
+  const t = e.target; if (!t.dataset || !t.dataset.up) return;
+  const files = [...t.files]; t.value = ""; if (!files.length) return;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      if (t.dataset.up === "tv2" && meta2.order.length >= 40) { showMsg("Максимум 40 слайдів"); break; }
+      showMsg(`Завантаження ${i + 1} з ${files.length}…`);
+      const key = t.dataset.up === "tv2" ? Math.random().toString(36).slice(2, 8) : t.dataset.key;
+      await uploadSlide(t.dataset.up, key, files[i]);
+    }
+    showMsg("✓ Слайди збережено");
+  } catch (err) { console.error(err); showMsg("Помилка слайдів: " + friendly(err)); }
+});
+document.addEventListener("click", async e => {
+  const del = e.target.closest("[data-sdel]"), mv = e.target.closest("[data-smove]");
+  try {
+    if (del) {
+      const tv = del.dataset.sdel, key = del.dataset.key, up = {};
+      if (!confirm("Видалити слайд?")) return;
+      up[`slideData/${tv}/${key}`] = null;
+      if (tv === "tv1") up[`slideMeta/tv1/${key}`] = null;
+      else { up[`slideMeta/tv2/items/${key}`] = null; meta2.order = meta2.order.filter(x => x !== key); up["slideMeta/tv2/order"] = meta2.order.length ? meta2.order : null; }
+      await sdb().ref().update(up); showMsg("✓ Видалено");
+    } else if (mv) {
+      const i = meta2.order.indexOf(mv.dataset.key), j = i + parseInt(mv.dataset.smove);
+      if (i < 0 || j < 0 || j >= meta2.order.length) return;
+      const o = meta2.order.slice(); [o[i], o[j]] = [o[j], o[i]];
+      await sdb().ref("slideMeta/tv2/order").set(o); showMsg("✓ Порядок збережено");
+    }
+  } catch (err) { console.error(err); showMsg("Помилка слайдів: " + friendly(err)); }
+});
 function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
 </script>
 </body>
