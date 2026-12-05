@@ -1,3 +1,4 @@
+const SNOW = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M24 3v42M5.8 13.5l36.4 21M5.8 34.5l36.4-21"/><path d="M24 10l-5-5M24 10l5-5M24 38l-5 5M24 38l5 5M10 17l-7-1M10 17l2-7M38 31l7 1M38 31l-2 7M10 31l-7 1M10 31l2 7M38 17l7-1M38 17l-2-7"/></svg>';
 const DEFAULT_DATA = {
   range: "30.11 - 06.12",
   days: [
@@ -36,8 +37,8 @@ function dayHtml(d) {
   const ev = !!d.title;
   const w = ev ? (lines.length > 1 ? 2.5 : 1.6) : 1;
   return `<div class="day${ev ? " ev" : ""}" style="flex:${w}">
-    <div class="dn"><span class="sf">❄</span><span>${esc(d.name)}</span></div>
-    <div class="dt">${ev ? `<div class="ttl"><span class="sk">⛸</span>${esc(d.title)}</div>` : ""}<div class="lines">${body}</div></div>
+    <div class="dn"><span class="sf">${SNOW}</span><span>${esc(d.name)}</span></div>
+    <div class="dt">${ev ? `<div class="ttl"><span class="sk">${SNOW}</span>${esc(d.title)}<span class="sk">${SNOW}</span></div>` : ""}<div class="lines">${body}</div></div>
   </div>`;
 }
 
