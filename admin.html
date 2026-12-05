@@ -48,11 +48,14 @@
   <div id="days"></div>
 
   <h1 id="s1" style="margin-top:22px">Слайди ТВ 1</h1>
-  <div class="card"><small>Показуються після графіка: постійна → картинка сьогоднішнього дня → постійна. Зберігаються одразу.</small>
+  <div class="card"><small>Порядок: графік → картинка сьогоднішнього дня → графік → «Постійна» → знову графік. Зберігаються одразу.</small>
     <div id="tv1" class="grid" style="margin-top:8px"></div></div>
   <h1 id="s2">Слайди ТВ 2</h1>
-  <div class="card"><small>Показуються по колу в цьому порядку. Зберігаються одразу.</small>
-    <div id="tv2" class="grid" style="margin-top:8px"></div>
+  <div class="card"><small>Спершу завжди показується картинка сьогоднішнього дня, далі — слайди з другого списку по черзі. Зберігаються одразу.</small>
+    <div class="nm" style="margin-top:8px">Картинки днів тижня</div>
+    <div id="tv2d" class="grid"></div>
+    <div class="nm" style="margin-top:12px">Слайди по черзі</div>
+    <div id="tv2" class="grid" style="margin-top:4px"></div>
     <label class="up" style="display:block;margin-top:10px">+ Додати картинки<input type="file" accept="image/*" multiple hidden data-up="tv2"></label></div>
   <button class="s" onclick="resetDemo()">Скинути до прикладу</button>
   <div id="bar"><button class="s" id="pngBtn" type="button" style="margin:0 0 6px">⬇ Завантажити графік як картинку (PNG)</button><button class="p" id="saveBtn" type="button" style="margin:0">Зберегти й показати на ТВ</button><div id="msg"></div></div>
@@ -179,6 +182,10 @@ function renderSlides() {
     <div class="th">${m ? `<img src="${m.th}">` : "немає"}</div><div class="nm">${n}</div>
     <div class="row"><label class="up">${m ? "Замінити" : "Додати"}<input type="file" accept="image/*" hidden data-up="tv1" data-key="${k}"></label>
     ${m ? `<button class="x mini" data-sdel="tv1" data-key="${k}">✕</button>` : ""}</div></div>`; }).join("");
+  $("#tv2d").innerHTML = SLOTS.slice(0, 7).map(([k, n]) => { const m = meta2.items[k]; return `<div class="slot">
+    <div class="th">${m ? `<img src="${m.th}">` : "немає"}</div><div class="nm">${n}</div>
+    <div class="row"><label class="up">${m ? "Замінити" : "Додати"}<input type="file" accept="image/*" hidden data-up="tv2day" data-key="${k}"></label>
+    ${m ? `<button class="x mini" data-sdel="tv2" data-key="${k}">✕</button>` : ""}</div></div>`; }).join("");
   $("#tv2").innerHTML = meta2.order.map((id, i) => { const m = meta2.items[id]; return `<div class="slot">
     <div class="th">${m ? `<img src="${m.th}">` : "…"}</div><div class="nm">№ ${i + 1}</div>
     <div class="row"><button class="s mini" data-smove="-1" data-key="${id}">↑</button><button class="s mini" data-smove="1" data-key="${id}">↓</button>
@@ -198,11 +205,14 @@ async function prepare(file) {
   for (const q of [.75, .65, .55]) if (img.length > 1100000) img = draw(1920, 1080, q);
   return { img, th: draw(320, 180, .7) };
 }
-async function uploadSlide(tv, key, file) {
-  const { img, th } = await prepare(file), ts = Date.now(), up = {};
+async function uploadSlide(kind, key, file) {          // kind: tv1 | tv2day (картинка дня) | tv2 (слайд зі списку)
+  const { img, th } = await prepare(file), ts = Date.now(), up = {}, tv = kind === "tv1" ? "tv1" : "tv2";
   up[`slideData/${tv}/${key}`] = img;
-  if (tv === "tv1") up[`slideMeta/tv1/${key}`] = { ts, th };
-  else { up[`slideMeta/tv2/items/${key}`] = { ts, th }; meta2.order = meta2.order.concat(key); up["slideMeta/tv2/order"] = meta2.order; }
+  if (kind === "tv1") up[`slideMeta/tv1/${key}`] = { ts, th };
+  else {
+    up[`slideMeta/tv2/items/${key}`] = { ts, th };
+    if (kind === "tv2") { meta2.order = meta2.order.concat(key); up["slideMeta/tv2/order"] = meta2.order; }
+  }
   await sdb().ref().update(up);
 }
 document.addEventListener("change", async e => {
