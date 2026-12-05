@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
 <title>Масове катання</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap&subset=cyrillic" rel="stylesheet">
@@ -10,7 +10,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{width:100%;height:100%;background:#031a52;overflow:hidden;cursor:none}
   body{font-family:'Montserrat',Arial,sans-serif}
-  #stage{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform-origin:center;
+  #stage{position:fixed;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;-webkit-transform-origin:0 0;
     background:url(bg.png) center/cover no-repeat,
       radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
 
@@ -79,8 +79,26 @@
 <script src="shared.js"></script>
 <script>
   const stage = document.getElementById("stage");
-  function fit(){ const s = Math.min(innerWidth/1672, innerHeight/941); stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
-  addEventListener("resize", fit); fit();
+  // ручне підлаштування масштабу: ?z=0.8 в адресі, або кнопки пульта ← → (або - +), Enter — скинути
+  let adj = parseFloat(new URLSearchParams(location.search).get("z")) || parseFloat(localStorage.getItem("adj")) || 1;
+  function fit(){
+    const de = document.documentElement;
+    const w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight;
+    const s = Math.min(w/1672, h/941) * adj;
+    const x = (w - 1672*s)/2, y = (h - 941*s)/2;
+    const t = `translate(${x}px,${y}px) scale(${s})`;
+    stage.style.transform = t; stage.style.webkitTransform = t;
+  }
+  addEventListener("resize", fit); addEventListener("orientationchange", fit); addEventListener("load", fit);
+  setInterval(fit, 3000); fit();
+  addEventListener("keydown", e => {
+    const k = e.key;
+    if (k === "ArrowLeft" || k === "-") adj = Math.max(.3, adj - .05);
+    else if (k === "ArrowRight" || k === "+" || k === "=") adj = Math.min(1.5, adj + .05);
+    else if (k === "Enter") adj = 1; else return;
+    try { localStorage.setItem("adj", adj); } catch (_) {}
+    fit();
+  });
   document.addEventListener("click", () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen());
 
   let cached = null;
