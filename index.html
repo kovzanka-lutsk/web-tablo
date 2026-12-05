@@ -15,6 +15,9 @@
     background:url(bg.png) center/cover no-repeat,
       radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
 
+  #stage{transition:opacity .4s ease}
+  .slide{position:fixed;left:0;top:0;width:100%;height:100%;background:#031a52 center/contain no-repeat;opacity:0;transition:opacity .4s ease;pointer-events:none;z-index:10}
+  #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:20}
   #snow{position:absolute;left:0;top:0;width:1672px;height:941px;pointer-events:none;z-index:5}
 
   /* шапка */
@@ -73,6 +76,10 @@
   <div id="rows"></div>
   <canvas id="snow" width="1672" height="941"></canvas>
 </div>
+
+<div class="slide" id="slideA"></div>
+<div class="slide" id="slideB"></div>
+<canvas id="fx"></canvas>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -151,6 +158,90 @@
     function wake(){ de.classList.remove("idle"); clearTimeout(t); t=setTimeout(()=>de.classList.add("idle"),3000); }
     ["mousemove","mousedown","touchstart"].forEach(ev=>addEventListener(ev,wake,{passive:true}));
     wake();
+  })();
+
+  // ---- слайд-шоу: графік → постійна → картинка дня → постійна → знову графік ----
+  // Картинки лежать у папці slides/: mon, tue, wed, thu, fri, sat, sun та always (.png або .jpg)
+  // Перехід між слайдами — снігопад.
+  (function(){
+    if (EXPORT) { document.getElementById("fx").style.display = "none"; return; }
+    const q = new URLSearchParams(location.search).get("t");
+    const SLIDE_MS = (parseFloat(q) || 10) * 1000;            // скільки секунд тримати кожен слайд
+    const STORM_MS = 1000;                                    // тривалість снігопаду-переходу
+    const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
+    const EXTS = [".png",".jpg",".jpeg",".webp"];
+    const layers = [document.getElementById("slideA"), document.getElementById("slideB")];
+    const fx = document.getElementById("fx"), fc = fx.getContext("2d");
+    let cur = 0, pos = 0, storming = false;
+
+    // спрайт сніжинки
+    const spr = document.createElement("canvas"); spr.width = spr.height = 48;
+    const sg = spr.getContext("2d"), gr = sg.createRadialGradient(24,24,0,24,24,24);
+    gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.4,"rgba(235,248,255,.9)"); gr.addColorStop(1,"rgba(200,230,255,0)");
+    sg.fillStyle = gr; sg.fillRect(0,0,48,48);
+
+    function sizeFx(){ fx.width = document.documentElement.clientWidth || innerWidth; fx.height = document.documentElement.clientHeight || innerHeight; }
+    addEventListener("resize", sizeFx); sizeFx();
+
+    function storm(onPeak){
+      if (storming) { onPeak(); return; }
+      storming = true; sizeFx();
+      const W = fx.width, H = fx.height, k = H/1080, D = STORM_MS;
+      const n = Math.min(650, Math.round(W*H/3500));
+      const f = Array.from({length:n}, () => {
+        const d = Math.random();
+        return { x: Math.random()*W, t0: Math.random()*D*.4, s: (16+d*54)*k, v: H/(D*(.55+(1-d)*.45)), a: .55+d*.45, p: Math.random()*6.28, sw: (10+d*40)*k, w: .004+Math.random()*.004 };
+      });
+      const start = performance.now(); let swapped = false;
+      (function frame(now){
+        const t = now - start, p = Math.min(t/D, 1);
+        fc.clearRect(0,0,W,H);
+        // снігова імла: найгустіша посередині переходу
+        const wash = Math.sin(Math.PI*p) * .8;
+        const g = fc.createLinearGradient(0,0,0,H);
+        g.addColorStop(0,`rgba(215,238,255,${wash})`); g.addColorStop(1,`rgba(150,200,250,${wash*.85})`);
+        fc.fillStyle = g; fc.fillRect(0,0,W,H);
+        for (const o of f){
+          const tt = t - o.t0; if (tt < 0) continue;
+          const y = -o.s + tt*o.v; if (y > H + o.s) continue;
+          fc.globalAlpha = o.a;
+          fc.drawImage(spr, o.x + Math.sin(o.p + tt*o.w)*o.sw - o.s/2, y - o.s/2, o.s, o.s);
+        }
+        fc.globalAlpha = 1;
+        if (!swapped && p >= .5){ swapped = true; try { onPeak(); } catch(e){ console.error(e); } }
+        if (t < D*1.45) requestAnimationFrame(frame);
+        else { fc.clearRect(0,0,W,H); storming = false; }
+      })(start);
+    }
+
+    async function findImage(base){
+      const v = Math.floor(Date.now()/600000);                // раз на 10 хв перевіряємо оновлені файли
+      for (const e of EXTS){
+        const u = `slides/${base}${e}?v=${v}`;
+        const ok = await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = u; });
+        if (ok) return u;
+      }
+      return null;
+    }
+    function show(url){
+      if (!url){ layers.forEach(l => l.style.opacity = 0); stage.style.opacity = 1; return; }
+      cur = 1 - cur;
+      layers[cur].style.backgroundImage = `url("${url}")`;
+      layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0; stage.style.opacity = 0;
+    }
+    async function next(){
+      try {
+        const day = await findImage(DAYS[new Date().getDay()]);
+        const all = await findImage("always");
+        const seq = [null];                                   // null = графік
+        if (day){ if (all) seq.push(all); seq.push(day); if (all) seq.push(all); }
+        else if (all) seq.push(all);
+        if (seq.length > 1){ const target = seq[++pos % seq.length]; storm(() => show(target)); }
+        else show(null);
+      } catch (e) { console.error(e); }
+      setTimeout(next, SLIDE_MS + 300);
+    }
+    setTimeout(next, SLIDE_MS);                               // спершу показується графік
   })();
 </script>
 </body>
