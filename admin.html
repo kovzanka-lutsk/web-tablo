@@ -6,7 +6,7 @@
 <title>Графік — редактор</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eaf3ff;color:#0a1e5a;padding:12px 12px 90px}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eaf3ff;color:#0a1e5a;padding:12px 12px 150px}
   h1{font-size:20px;margin:6px 0 12px}
   input,select,button{font:inherit;width:100%;padding:11px;border:2px solid #9cc7ff;border-radius:10px;background:#fff;color:#0a1e5a;margin-top:6px}
   .card{background:#fff;border:2px solid #9cc7ff;border-radius:14px;padding:12px;margin-bottom:12px}
@@ -37,12 +37,13 @@
   <div class="card"><small>Дати (показуються зверху)</small><input id="range" class="h" placeholder="30.11 - 06.12"></div>
   <div id="days"></div>
   <button class="s" onclick="resetDemo()">Скинути до прикладу</button>
-  <div id="bar"><button class="p" onclick="save()" style="margin:0">Зберегти й показати на ТВ</button><div id="msg"></div></div>
+  <div id="bar"><button class="s" id="pngBtn" type="button" style="margin:0 0 6px">⬇ Завантажити графік як картинку (PNG)</button><button class="p" id="saveBtn" type="button" style="margin:0">Зберегти й показати на ТВ</button><div id="msg"></div></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
@@ -55,11 +56,14 @@ ref = firebase.database().ref("schedule");
 firebase.auth().onAuthStateChanged(async u => {
   $("#login").style.display = u ? "none" : "block";
   $("#app").style.display = u ? "block" : "none";
-  if (u) {
-    const s = await ref.once("value");
-    data = s.val() || JSON.parse(JSON.stringify(DEFAULT_DATA));
-    ui();
-  }
+  if (!u) return;
+  data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  try {
+    const s = await Promise.race([ref.once("value"), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 8000))]);
+    if (s.val()) data = s.val();
+  } catch (e) { showMsg("Не вдалося прочитати базу (" + friendly(e) + "). Показано приклад."); }
+  if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
+  ui();
 });
 function doLogin() {
   firebase.auth().signInWithEmailAndPassword($("#em").value, $("#pw").value)
@@ -103,12 +107,60 @@ document.addEventListener("click", e => {
   ui();
 });
 
-async function save() {
-  try {
-    await ref.set(JSON.parse(JSON.stringify(data)));
-    $("#msg").textContent = "✓ Збережено — ТВ оновиться за кілька секунд";
-  } catch (e) { $("#msg").textContent = "Помилка: " + e.message; }
+function showMsg(t) { $("#msg").textContent = t; }
+function friendly(e) {
+  const m = String(e && (e.code || e.message) || e);
+  if (/permission/i.test(m)) return "немає прав запису — перевірте Rules і що ви увійшли";
+  if (/timeout/i.test(m)) return "база не відповідає — перевірте databaseURL у config.js і що Realtime Database створено";
+  return m;
 }
+async function save() {
+  const btn = $("#saveBtn");
+  if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
+  btn.disabled = true; showMsg("Збереження…");
+  try {
+    const payload = JSON.parse(JSON.stringify(data));
+    await Promise.race([ref.set(payload), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
+    showMsg("✓ Збережено — ТВ оновиться за кілька секунд");
+  } catch (e) { console.error(e); showMsg("Помилка: " + friendly(e)); }
+  btn.disabled = false;
+}
+$("#saveBtn").addEventListener("click", save);
+
+async function exportPng() {
+  const btn = $("#pngBtn");
+  if (!data || !data.days) { showMsg("Немає даних — оновіть сторінку"); return; }
+  btn.disabled = true; showMsg("Готую картинку…");
+  let fr;
+  try {
+    if (typeof html2canvas === "undefined") throw new Error("не завантажилась бібліотека — перевірте інтернет");
+    fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;left:-5000px;top:0;width:1672px;height:941px;border:0";
+    fr.src = "index.html?export=1";
+    document.body.appendChild(fr);
+    await new Promise((res, rej) => { fr.onload = res; setTimeout(() => rej(new Error("timeout")), 15000); });
+    const w = fr.contentWindow, d = fr.contentDocument;
+    w.renderSchedule(JSON.parse(JSON.stringify(data)));
+    if (d.fonts && d.fonts.ready) await d.fonts.ready;
+    await Promise.all([...d.images].map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; })));
+    await new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = "bg.png"; });
+    await new Promise(r => setTimeout(r, 400));
+    const cv = await html2canvas(d.getElementById("stage"), { scale: 1920 / 1672, useCORS: true, backgroundColor: null, width: 1672, height: 941, windowWidth: 1672, windowHeight: 941 });
+    const out = document.createElement("canvas"); out.width = 1920; out.height = 1080;
+    out.getContext("2d").drawImage(cv, 0, 0, 1920, 1080);
+    const name = "grafik-katannia-" + String(data.range || "").replace(/[^0-9.\-]/g, "") + ".png";
+    out.toBlob(b => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showMsg("✓ Картинку створено (1920×1080)");
+    }, "image/png");
+  } catch (e) { console.error(e); showMsg("Не вдалося створити картинку: " + (e.message || e)); }
+  if (fr) fr.remove();
+  btn.disabled = false;
+}
+$("#pngBtn").addEventListener("click", exportPng);
 function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
 </script>
 </body>
