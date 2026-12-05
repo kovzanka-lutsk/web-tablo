@@ -161,7 +161,7 @@
     wake();
   })();
 
-  // ---- слайд-шоу: графік → постійна → картинка дня → постійна → знову графік ----
+  // ---- слайд-шоу: графік → картинка дня → графік → постійна картинка → знову графік ----
   // Картинки лежать у папці slides/: mon, tue, wed, thu, fri, sat, sun та always (.png або .jpg)
   // Перехід між слайдами — снігопад.
   (function(){
@@ -236,9 +236,8 @@
       try {
         const day = await findImage(DAYS[new Date().getDay()]);
         const all = await findImage("always");
-        const seq = [null];                                   // null = графік
-        if (day){ if (all) seq.push(all); seq.push(day); if (all) seq.push(all); }
-        else if (all) seq.push(all);
+        const imgs = [day, all].filter(Boolean);              // картинка дня і постійна
+        const seq = imgs.length ? imgs.flatMap(i => [null, i]) : [null];   // null = графік: графік, день, графік, постійна
         if (seq.length > 1){ const target = seq[++pos % seq.length]; storm(() => show(target)); }
         else show(null);
       } catch (e) { console.error(e); }
