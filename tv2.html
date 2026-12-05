@@ -17,6 +17,10 @@
 <div class="slide" id="slideB"></div>
 <canvas id="fx"></canvas>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="slides-fb.js"></script>
 <script>
   // Другий ТВ: слайди з папки slides2/ з іменами 1, 2, 3, 4 … (.png або .jpg), без пропусків у нумерації.
   // Додали картинку — просто назвіть її наступним числом. Перехід — снігопад 1 с.
@@ -28,6 +32,12 @@
   const layers = [document.getElementById("slideA"), document.getElementById("slideB")];
   const fx = document.getElementById("fx"), fc = fx.getContext("2d");
   let cur = 0, pos = 0, storming = false, list = [];
+  let fb = { urls: {}, order: null };                       // картинки, додані через адмінку
+  try {
+    if (window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
+      firebase.initializeApp(FIREBASE_CONFIG); fb = watchSlides("tv2");
+    }
+  } catch (e) { console.error(e); }
 
   const spr = document.createElement("canvas"); spr.width = spr.height = 48;
   const sg = spr.getContext("2d"), gr = sg.createRadialGradient(24,24,0,24,24,24);
@@ -74,6 +84,10 @@
     return null;
   }
   async function buildList(){
+    if (fb.order && fb.order.length) {                       // з адмінки (у вибраному порядку)
+      const l = fb.order.map(id => fb.urls[id]).filter(Boolean);
+      if (l.length) return l;
+    }
     const out = [];
     for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push(u); }
     return out;
@@ -93,7 +107,7 @@
     setTimeout(next, SLIDE_MS + 300);
   }
   // перший слайд — одразу, без снігопаду
-  (async () => { list = await buildList(); if (list.length) { show(list[0]); pos = 1; } setTimeout(next, SLIDE_MS); })();
+  (async () => { if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500)); list = await buildList(); if (list.length) { show(list[0]); pos = 1; } setTimeout(next, SLIDE_MS); })();
 
   // мишка ховається після 3 секунд бездіяльності
   (function(){
