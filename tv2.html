@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<title>ТВ 2</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:#031a52;overflow:hidden}
+  html.idle,html.idle *{cursor:none!important}
+  .slide{position:fixed;left:0;top:0;width:100%;height:100%;background:#031a52 center/contain no-repeat;opacity:0;transition:opacity .4s ease;pointer-events:none}
+  #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:20}
+</style>
+</head>
+<body>
+<div class="slide" id="slideA"></div>
+<div class="slide" id="slideB"></div>
+<canvas id="fx"></canvas>
+
+<script>
+  // Другий ТВ: слайди з папки slides2/ з іменами 1, 2, 3, 4 … (.png або .jpg), без пропусків у нумерації.
+  // Додали картинку — просто назвіть її наступним числом. Перехід — снігопад 1 с.
+  const q = new URLSearchParams(location.search).get("t");
+  const SLIDE_MS = (parseFloat(q) || 10) * 1000;   // скільки секунд тримати кожен слайд
+  const STORM_MS = 1000;                           // тривалість снігопаду-переходу
+  const FOLDER = "slides2";
+  const EXTS = [".png", ".jpg", ".jpeg", ".webp"];
+  const layers = [document.getElementById("slideA"), document.getElementById("slideB")];
+  const fx = document.getElementById("fx"), fc = fx.getContext("2d");
+  let cur = 0, pos = 0, storming = false, list = [];
+
+  const spr = document.createElement("canvas"); spr.width = spr.height = 48;
+  const sg = spr.getContext("2d"), gr = sg.createRadialGradient(24,24,0,24,24,24);
+  gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.4,"rgba(235,248,255,.9)"); gr.addColorStop(1,"rgba(200,230,255,0)");
+  sg.fillStyle = gr; sg.fillRect(0,0,48,48);
+
+  function sizeFx(){ fx.width = document.documentElement.clientWidth || innerWidth; fx.height = document.documentElement.clientHeight || innerHeight; }
+  addEventListener("resize", sizeFx); sizeFx();
+
+  function storm(onPeak){
+    if (storming) { onPeak(); return; }
+    storming = true; sizeFx();
+    const W = fx.width, H = fx.height, k = H/1080, D = STORM_MS;
+    const n = Math.min(650, Math.round(W*H/3500));
+    const f = Array.from({length:n}, () => {
+      const d = Math.random();
+      return { x: Math.random()*W, t0: Math.random()*D*.4, s: (16+d*54)*k, v: H/(D*(.55+(1-d)*.45)), a: .55+d*.45, p: Math.random()*6.28, sw: (10+d*40)*k, w: .004+Math.random()*.004 };
+    });
+    const start = performance.now(); let swapped = false;
+    (function frame(now){
+      const t = now - start, p = Math.min(t/D, 1);
+      fc.clearRect(0,0,W,H);
+      const wash = Math.sin(Math.PI*p) * .8;
+      const g = fc.createLinearGradient(0,0,0,H);
+      g.addColorStop(0,`rgba(215,238,255,${wash})`); g.addColorStop(1,`rgba(150,200,250,${wash*.85})`);
+      fc.fillStyle = g; fc.fillRect(0,0,W,H);
+      for (const o of f){
+        const tt = t - o.t0; if (tt < 0) continue;
+        const y = -o.s + tt*o.v; if (y > H + o.s) continue;
+        fc.globalAlpha = o.a;
+        fc.drawImage(spr, o.x + Math.sin(o.p + tt*o.w)*o.sw - o.s/2, y - o.s/2, o.s, o.s);
+      }
+      fc.globalAlpha = 1;
+      if (!swapped && p >= .5){ swapped = true; try { onPeak(); } catch(e){ console.error(e); } }
+      if (t < D*1.45) requestAnimationFrame(frame);
+      else { fc.clearRect(0,0,W,H); storming = false; }
+    })(start);
+  }
+
+  function tryLoad(u){ return new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = u; }); }
+  async function findImage(n){
+    const v = Math.floor(Date.now()/600000);          // раз на 10 хв перевіряємо оновлені файли
+    for (const e of EXTS){ const u = `${FOLDER}/${n}${e}?v=${v}`; if (await tryLoad(u)) return u; }
+    return null;
+  }
+  async function buildList(){
+    const out = [];
+    for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push(u); }
+    return out;
+  }
+  function show(url){
+    cur = 1 - cur;
+    layers[cur].style.backgroundImage = `url("${url}")`;
+    layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0;
+  }
+  async function next(){
+    try {
+      if (pos % Math.max(list.length, 1) === 0) list = await buildList();   // список оновлюється на початку кожного кола
+      if (list.length === 1) show(list[0]);
+      else if (list.length > 1){ const target = list[pos % list.length]; storm(() => show(target)); }
+      pos++;
+    } catch (e) { console.error(e); }
+    setTimeout(next, SLIDE_MS + 300);
+  }
+  // перший слайд — одразу, без снігопаду
+  (async () => { list = await buildList(); if (list.length) { show(list[0]); pos = 1; } setTimeout(next, SLIDE_MS); })();
+
+  // мишка ховається після 3 секунд бездіяльності
+  (function(){
+    let t; const de = document.documentElement;
+    function wake(){ de.classList.remove("idle"); clearTimeout(t); t = setTimeout(() => de.classList.add("idle"), 3000); }
+    ["mousemove","mousedown","touchstart"].forEach(ev => addEventListener(ev, wake, {passive:true}));
+    wake();
+  })();
+</script>
+</body>
+</html>
