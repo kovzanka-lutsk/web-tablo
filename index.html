@@ -8,7 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{width:100%;height:100%;background:#031a52;overflow:hidden;cursor:none}
+  html,body{width:100%;height:100%;background:#031a52;overflow:hidden}
+  html.idle,html.idle *{cursor:none!important}
   body{font-family:'Montserrat',Arial,sans-serif}
   #stage{position:fixed;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;-webkit-transform-origin:0 0;
     background:url(bg.png) center/cover no-repeat,
@@ -143,6 +144,14 @@
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
+  })();
+
+  // мишка ховається після 3 секунд бездіяльності і з’являється, щойно нею поворухнути
+  (function(){
+    let t; const de=document.documentElement;
+    function wake(){ de.classList.remove("idle"); clearTimeout(t); t=setTimeout(()=>de.classList.add("idle"),3000); }
+    ["mousemove","mousedown","touchstart"].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+    wake();
   })();
 </script>
 </body>
