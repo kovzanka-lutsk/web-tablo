@@ -78,10 +78,12 @@
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
+  const EXPORT = /[?&]export=1/.test(location.search); // режим для створення картинки з адмінки
   const stage = document.getElementById("stage");
   // ручне підлаштування масштабу: ?z=0.8 в адресі, або кнопки пульта ← → (або - +), Enter — скинути
   let adj = parseFloat(new URLSearchParams(location.search).get("z")) || parseFloat(localStorage.getItem("adj")) || 1;
   function fit(){
+    if (EXPORT) { stage.style.transform = "none"; stage.style.webkitTransform = "none"; return; }
     const de = document.documentElement;
     const w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight;
     const s = Math.min(w/1672, h/941) * adj;
@@ -99,14 +101,14 @@
     try { localStorage.setItem("adj", adj); } catch (_) {}
     fit();
   });
-  document.addEventListener("click", () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen());
+  document.addEventListener("click", () => !EXPORT && document.documentElement.requestFullscreen && document.documentElement.requestFullscreen());
 
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem("schedule")); } catch (e) {}
   renderSchedule(cached || DEFAULT_DATA);
 
   try {
-    if (window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
+    if (!EXPORT && window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
       firebase.initializeApp(FIREBASE_CONFIG);
       firebase.database().ref("schedule").on("value", snap => {
         const v = snap.val();
@@ -117,6 +119,7 @@
 
   // --- падіння снігу ---
   (function(){
+    if (EXPORT) { document.getElementById("snow").style.display = "none"; return; }
     const cv=document.getElementById("snow"), ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
     const spr=document.createElement("canvas"); spr.width=spr.height=32;
     const sc=spr.getContext("2d"), g=sc.createRadialGradient(16,16,0,16,16,16);
