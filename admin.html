@@ -2,63 +2,156 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2f8f">
 <title>Графік — редактор</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eaf3ff;color:#0a1e5a;padding:12px 12px 150px}
-  h1{font-size:20px;margin:6px 0 12px}
-  input,select,button{font:inherit;width:100%;padding:11px;border:2px solid #9cc7ff;border-radius:10px;background:#fff;color:#0a1e5a;margin-top:6px}
-  .card{background:#fff;border:2px solid #9cc7ff;border-radius:14px;padding:12px;margin-bottom:12px}
-  .h{font-weight:800;font-size:18px}
-  .blk{border-top:2px dashed #cfe3ff;margin-top:10px;padding-top:6px}
-  .row{display:flex;gap:8px;align-items:center}
-  .row>*{flex:1}.row .x{flex:none;width:48px;background:#ffe3e3;border-color:#ff9c9c}
-  label.c{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px}
-  label.c input{width:auto;margin:0}
-  button.p{background:#1c52d6;color:#fff;border-color:#1c52d6;font-weight:700}
-  button.s{background:#e6f1ff}
-  #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:#fff;border-top:2px solid #9cc7ff}
-  #msg{text-align:center;font-size:14px;min-height:18px;margin-top:6px}
-  small{opacity:.7}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .slot{border:2px solid #cfe3ff;border-radius:12px;padding:6px;background:#f6faff}
-  .th{aspect-ratio:16/9;background:#dfeeff;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.9}
-  .th img{width:100%;height:100%;object-fit:cover;display:block}
-  .nm{font-weight:700;font-size:14px;margin:6px 0 2px}
-  a.up{text-decoration:none;display:block}
-  .up{flex:1;text-align:center;background:#1c52d6;color:#fff;border-radius:10px;padding:9px 6px;font-weight:700;font-size:14px;cursor:pointer}
-  .mini{flex:none;width:44px;padding:8px 0;margin:0;font-size:15px}
+  :root{--navy:#0a1e5a;--blue:#1c52d6;--ice:#e8f3ff;--line:#c9e0ff;--red:#e24b4b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Montserrat,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;color:var(--navy);
+    background:linear-gradient(#dcecff,#f3f9ff 240px) fixed;padding-bottom:30px}
+  body.sched{padding-bottom:128px}
+
+  /* шапка */
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0a2f8f,#1b5fd6);color:#fff;padding:10px 14px 0;
+    box-shadow:0 4px 18px rgba(10,47,143,.35)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;letter-spacing:.3px}
+  .brand svg{width:22px;height:22px;filter:drop-shadow(0 0 5px #8fd0ff)}
+  .brand small{margin-left:auto;font-weight:600;font-size:11px;opacity:.75}
+  .tabs{display:flex;gap:4px;margin-top:9px}
+  .tab{flex:1;border:0;background:rgba(255,255,255,.12);color:#dcecff;font:inherit;font-weight:700;padding:9px 4px;border-radius:12px 12px 0 0;cursor:pointer}
+  .tab.on{background:#f3f9ff;color:var(--navy)}
+  main{padding:12px;max-width:720px;margin:0 auto}
+  .panel{display:none}.panel.on{display:block}
+
+  /* поля */
+  input,select,button{font:inherit;color:var(--navy)}
+  input[type=text],input:not([type]),input[type=email],input[type=password],select{
+    width:100%;height:38px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:none}
+  input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(28,82,214,.15)}
+  button{border:0;cursor:pointer}
+  .card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;box-shadow:0 2px 8px rgba(10,47,143,.06)}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:12px;font-weight:800;padding:0 14px}
+  .btn.p{background:linear-gradient(#2a68e6,#1745b8);color:#fff;box-shadow:0 3px 10px rgba(28,82,214,.4)}
+  .btn.s{background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
+  .btn:disabled{opacity:.55}
+  .note{font-size:12px;opacity:.75;margin:0 2px 8px;line-height:1.4}
+  h2{font-size:14px;font-weight:800;margin:14px 2px 6px;display:flex;align-items:center;gap:6px}
+
+  /* дати */
+  .range{display:flex;align-items:center;gap:8px}
+  .range b{font-size:12px;white-space:nowrap;opacity:.7}
+  .range input{font-weight:800;font-size:16px;text-align:center}
+
+  /* дні */
+  details.day{background:#fff;border:1.5px solid var(--line);border-radius:14px;margin-bottom:6px;overflow:hidden}
+  details.day[open]{border-color:#7fb0f5;box-shadow:0 3px 12px rgba(28,82,214,.12)}
+  summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary .dn{font-weight:900;font-size:13px;min-width:92px}
+  summary .sm{flex:1;font-size:12px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  summary .ev{font-size:10px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:2px 6px}
+  summary::after{content:"›";font-size:20px;line-height:1;transition:transform .2s;opacity:.5}
+  details[open] summary::after{transform:rotate(90deg)}
+  .body{padding:0 10px 10px;border-top:1px dashed var(--line)}
+  .body>input{margin-top:8px}
+  .it{background:var(--ice);border-radius:10px;padding:6px;margin-top:6px}
+  .r1{display:flex;gap:6px;align-items:center}
+  .r2{display:flex;gap:6px;margin-top:6px}
+  .r2 .lab{flex:0 0 38%}
+  .it[data-kind=time] .lab,.it[data-kind=note] .lab{display:none}
+  .chip{flex:none;display:flex;align-items:center;gap:4px;height:38px;padding:0 9px;background:#fff;border:1.5px solid var(--line);border-radius:10px;font-weight:800;font-size:12px;white-space:nowrap}
+  .chip input{margin:0;width:16px;height:16px}
+  .ic{flex:none;width:38px;height:38px;border-radius:10px;background:#ffe3e3;color:var(--red);font-weight:900}
+  .add{margin-top:8px;width:100%;height:36px;border-radius:10px;background:#fff;border:1.5px dashed #7fb0f5;color:var(--blue);font-weight:800}
+  .reset{display:block;margin:14px auto 0;background:none;color:var(--navy);opacity:.55;font-size:12px;text-decoration:underline}
+
+  /* слайди */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .tile{position:relative}
+  .tile label.pick{display:block;cursor:pointer}
+  .th{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#dfeeff;border:1.5px dashed #9cc7ff;display:flex;align-items:center;justify-content:center;color:#6f95d6;font-size:22px;font-weight:700}
+  .tile.has .th{border:1.5px solid #7fb0f5}
+  .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cap{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(5,20,70,.85));color:#fff;font-size:10px;font-weight:800;padding:10px 5px 3px;text-align:center}
+  .tile:not(.has) .cap{background:none;color:var(--navy);opacity:.7}
+  .rm{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(226,75,75,.95);color:#fff;font-size:12px;font-weight:900;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .mv{position:absolute;bottom:3px;width:24px;height:22px;border-radius:7px;background:rgba(255,255,255,.92);font-weight:900;font-size:13px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .mv.l{left:3px}.mv.r{right:3px}
+  .num{position:absolute;top:3px;left:3px;background:rgba(10,30,90,.85);color:#fff;border-radius:7px;padding:1px 6px;font-size:10px;font-weight:800}
+  .addtile .th{font-size:28px;color:var(--blue);background:#f3f9ff}
+
+  /* панель знизу і повідомлення */
+  #bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);
+    backdrop-filter:blur(8px);border-top:1.5px solid var(--line);gap:8px}
+  body.sched #bar{display:flex}
+  #bar .btn{flex:1}#bar .btn.s{flex:0 0 38%}
+  #msg{position:fixed;left:12px;right:12px;bottom:76px;z-index:40;background:var(--navy);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+  #msg.show{opacity:1}
+  body:not(.sched) #msg{bottom:16px}
+
+  /* вхід */
+  #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
+  #login h1{margin:0 0 4px;font-size:18px}
+  #login input{margin-top:8px}
+  #login .btn{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
+
 <div id="login" class="card" style="display:none">
-  <h1>Вхід</h1>
+  <h1>❄ Масове катання</h1>
+  <small style="opacity:.65">Вхід до редактора</small>
   <input id="em" type="email" placeholder="Email" autocomplete="username">
   <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
-  <button class="p" onclick="doLogin()">Увійти</button>
-  <div id="lmsg" style="margin-top:8px"></div>
+  <button class="btn p" onclick="doLogin()">Увійти</button>
+  <div id="lmsg" style="margin-top:8px;font-size:12px"></div>
 </div>
 
 <div id="app" style="display:none">
-  <h1>Графік катання</h1>
-  <div class="row" style="margin-bottom:10px"><a href="#s1" class="up">Слайди ТВ 1 ↓</a><a href="#s2" class="up">Слайди ТВ 2 ↓</a></div>
-  <div class="card"><small>Дати (показуються зверху)</small><input id="range" class="h" placeholder="30.11 - 06.12"></div>
-  <div id="days"></div>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M24 3v42M5.8 13.5l36.4 21M5.8 34.5l36.4-21"/><path d="M24 10l-5-5M24 10l5-5M24 38l-5 5M24 38l5 5"/></svg>
+      Масове катання <small>редактор</small>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="sched">Графік</button>
+      <button class="tab" data-tab="tv1">ТВ 1</button>
+      <button class="tab" data-tab="tv2">ТВ 2</button>
+    </div>
+  </header>
 
-  <h1 id="s1" style="margin-top:22px">Слайди ТВ 1</h1>
-  <div class="card"><small>Порядок: графік → картинка сьогоднішнього дня → графік → «Постійна» → знову графік. Зберігаються одразу.</small>
-    <div id="tv1" class="grid" style="margin-top:8px"></div></div>
-  <h1 id="s2">Слайди ТВ 2</h1>
-  <div class="card"><small>Спершу завжди показується картинка сьогоднішнього дня, далі — слайди з другого списку по черзі. Зберігаються одразу.</small>
-    <div class="nm" style="margin-top:8px">Картинки днів тижня</div>
-    <div id="tv2d" class="grid"></div>
-    <div class="nm" style="margin-top:12px">Слайди по черзі</div>
-    <div id="tv2" class="grid" style="margin-top:4px"></div>
-    <label class="up" style="display:block;margin-top:10px">+ Додати картинки<input type="file" accept="image/*" multiple hidden data-up="tv2"></label></div>
-  <button class="s" onclick="resetDemo()">Скинути до прикладу</button>
-  <div id="bar"><button class="s" id="pngBtn" type="button" style="margin:0 0 6px">⬇ Завантажити графік як картинку (PNG)</button><button class="p" id="saveBtn" type="button" style="margin:0">Зберегти й показати на ТВ</button><div id="msg"></div></div>
+  <main>
+    <!-- ГРАФІК -->
+    <section id="p-sched" class="panel on">
+      <div class="card range"><b>📅 Дати</b><input id="range" placeholder="30.11 - 06.12"></div>
+      <div id="days"></div>
+      <button class="reset" onclick="resetDemo()">Скинути до прикладу</button>
+    </section>
+
+    <!-- ТВ 1 -->
+    <section id="p-tv1" class="panel">
+      <p class="note">Порядок: графік → картинка сьогоднішнього дня → графік → «Постійна» → знову графік. Торкніться плитки, щоб додати чи замінити фото. Зберігається одразу.</p>
+      <div id="tv1" class="grid"></div>
+    </section>
+
+    <!-- ТВ 2 -->
+    <section id="p-tv2" class="panel">
+      <p class="note">Спершу завжди показується картинка сьогоднішнього дня, далі — слайди зі списку по черзі. Зберігається одразу.</p>
+      <h2>Картинки днів тижня</h2>
+      <div id="tv2d" class="grid"></div>
+      <h2>Слайди по черзі</h2>
+      <div id="tv2" class="grid"></div>
+    </section>
+  </main>
+
+  <div id="bar">
+    <button class="btn s" id="pngBtn" type="button">⬇ PNG</button>
+    <button class="btn p" id="saveBtn" type="button">✓ Зберегти</button>
+  </div>
+  <div id="msg"></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -70,7 +163,33 @@
 const $ = s => document.querySelector(s);
 const KINDS = { time: "Час (великий)", note: "Примітка (синя)", dark: "Темна плашка", light: "Світла плашка" };
 let data = null, ref = null;
+const openDays = new Set();
 
+/* ---------- вкладки ---------- */
+function setTab(t) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
+  document.body.classList.toggle("sched", t === "sched");
+  try { sessionStorage.setItem("tab", t); } catch (e) {}
+  scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
+try { setTab(sessionStorage.getItem("tab") || "sched"); } catch (e) { setTab("sched"); }
+
+/* ---------- повідомлення ---------- */
+let msgTimer;
+function showMsg(t) {
+  const m = $("#msg"); m.textContent = t; m.classList.add("show");
+  clearTimeout(msgTimer); if (!/…$/.test(t)) msgTimer = setTimeout(() => m.classList.remove("show"), 4500);
+}
+function friendly(e) {
+  const m = String(e && (e.code || e.message) || e);
+  if (/permission/i.test(m)) return "немає прав запису — перевірте Rules і що ви увійшли";
+  if (/timeout/i.test(m)) return "база не відповідає — перевірте databaseURL у config.js і що Realtime Database створено";
+  return m;
+}
+
+/* ---------- вхід і завантаження ---------- */
 firebase.initializeApp(FIREBASE_CONFIG);
 ref = firebase.database().ref("schedule");
 firebase.auth().onAuthStateChanged(async u => {
@@ -91,50 +210,64 @@ function doLogin() {
     .catch(e => $("#lmsg").textContent = "Помилка входу: " + e.message);
 }
 
+/* ---------- графік ---------- */
+const sumText = d => (d.items || []).map(i => i.t || "").filter(Boolean).join("  ·  ") || "—";
 function ui() {
   $("#range").value = data.range || "";
   $("#days").innerHTML = data.days.map((d, di) => `
-    <div class="card">
-      <input class="h" data-d="${di}" data-f="name" value="${esc(d.name)}">
-      <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…). Порожньо — якщо немає" value="${esc(d.title)}">
-      ${(d.items || []).map((it, ii) => `
-        <div class="blk">
-          <div class="row">
-            <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${it.k === k ? " selected" : ""}>${v}</option>`).join("")}</select>
-            <button class="x" data-act="del" data-d="${di}" data-i="${ii}">✕</button>
-          </div>
-          <input data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис плашки (Змагання:)" value="${esc(it.l)}">
-          <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
-          <label class="c"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}> з нового рядка</label>
-        </div>`).join("")}
-      <button class="s" data-act="add" data-d="${di}">+ Додати блок</button>
-    </div>`).join("");
+    <details class="day" data-day="${di}"${openDays.has(di) ? " open" : ""}>
+      <summary><span class="dn" data-sn="${di}">${esc(d.name)}</span><span class="sm" data-sm="${di}">${esc(sumText(d))}</span>${d.title ? '<span class="ev">подія</span>' : ""}</summary>
+      <div class="body">
+        <input data-d="${di}" data-f="name" value="${esc(d.name)}" placeholder="Назва дня" style="font-weight:800">
+        <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…) — порожньо, якщо немає" value="${esc(d.title)}">
+        ${(d.items || []).map((it, ii) => `
+          <div class="it" data-kind="${esc(it.k || "time")}">
+            <div class="r1">
+              <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${(it.k || "time") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+              <label class="chip" title="З нового рядка"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}>↵ рядок</label>
+              <button class="ic" data-act="del" data-d="${di}" data-i="${ii}" aria-label="Видалити">✕</button>
+            </div>
+            <div class="r2">
+              <input class="lab" data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис (Змагання:)" value="${esc(it.l)}">
+              <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
+            </div>
+          </div>`).join("")}
+        <button class="add" data-act="add" data-d="${di}">+ Додати блок</button>
+      </div>
+    </details>`).join("");
 }
+document.addEventListener("toggle", e => {                    // запам’ятовуємо, які дні розгорнуті
+  const d = e.target; if (!d.dataset || d.dataset.day === undefined) return;
+  d.open ? openDays.add(+d.dataset.day) : openDays.delete(+d.dataset.day);
+}, true);
 
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "range") { data.range = t.value; return; }
   if (t.dataset.d === undefined) return;
-  const d = data.days[+t.dataset.d];
+  const di = +t.dataset.d, d = data.days[di];
   const v = t.type === "checkbox" ? t.checked : t.value;
-  if (t.dataset.i === undefined) d[t.dataset.f] = v;
-  else { d.items = d.items || []; d.items[+t.dataset.i][t.dataset.f] = v; }
+  if (t.dataset.i === undefined) {
+    d[t.dataset.f] = v;
+    if (t.dataset.f === "name") { const n = document.querySelector(`[data-sn="${di}"]`); if (n) n.textContent = v; }
+  } else {
+    d.items = d.items || [];
+    const it = d.items[+t.dataset.i]; it[t.dataset.f] = v;
+    if (t.dataset.f === "k") {
+      t.closest(".it").dataset.kind = v;
+      if (v === "time" || v === "note") it.l = "";             // підпис потрібен лише плашкам
+    }
+  }
+  const sm = document.querySelector(`[data-sm="${di}"]`); if (sm) sm.textContent = sumText(d);
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
-  const d = data.days[+b.dataset.d]; d.items = d.items || [];
+  const di = +b.dataset.d, d = data.days[di]; d.items = d.items || []; openDays.add(di);
   if (b.dataset.act === "add") d.items.push({ k: "time", t: "" });
   if (b.dataset.act === "del") d.items.splice(+b.dataset.i, 1);
   ui();
 });
 
-function showMsg(t) { $("#msg").textContent = t; }
-function friendly(e) {
-  const m = String(e && (e.code || e.message) || e);
-  if (/permission/i.test(m)) return "немає прав запису — перевірте Rules і що ви увійшли";
-  if (/timeout/i.test(m)) return "база не відповідає — перевірте databaseURL у config.js і що Realtime Database створено";
-  return m;
-}
 async function save() {
   const btn = $("#saveBtn");
   if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
@@ -168,7 +301,7 @@ async function exportPng() {
 $("#pngBtn").addEventListener("click", exportPng);
 
 /* ---------------- Слайди ---------------- */
-const SLOTS = [["mon","Понеділок"],["tue","Вівторок"],["wed","Середа"],["thu","Четвер"],["fri","П’ятниця"],["sat","Субота"],["sun","Неділя"],["always","Постійна (між усіма)"]];
+const SLOTS = [["mon","Пн","Понеділок"],["tue","Вт","Вівторок"],["wed","Ср","Середа"],["thu","Чт","Четвер"],["fri","Пт","П’ятниця"],["sat","Сб","Субота"],["sun","Нд","Неділя"],["always","★","Постійна"]];
 let meta1 = {}, meta2 = { order: [], items: {} }, slidesBound = false;
 const sdb = () => firebase.database();
 
@@ -177,19 +310,21 @@ function listenSlides() {
   sdb().ref("slideMeta/tv1").on("value", s => { meta1 = s.val() || {}; renderSlides(); });
   sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {} }; renderSlides(); });
 }
+function tile(kind, key, m, cap, delTv) {
+  return `<div class="tile${m ? " has" : ""}"><label class="pick"><div class="th">${m ? `<img src="${m.th}">` : "+"}<span class="cap">${cap}</span></div>
+    <input type="file" accept="image/*" hidden data-up="${kind}" data-key="${key}"></label>
+    ${m ? `<button class="rm" data-sdel="${delTv}" data-key="${key}" aria-label="Видалити">✕</button>` : ""}</div>`;
+}
 function renderSlides() {
-  $("#tv1").innerHTML = SLOTS.map(([k, n]) => { const m = meta1[k]; return `<div class="slot">
-    <div class="th">${m ? `<img src="${m.th}">` : "немає"}</div><div class="nm">${n}</div>
-    <div class="row"><label class="up">${m ? "Замінити" : "Додати"}<input type="file" accept="image/*" hidden data-up="tv1" data-key="${k}"></label>
-    ${m ? `<button class="x mini" data-sdel="tv1" data-key="${k}">✕</button>` : ""}</div></div>`; }).join("");
-  $("#tv2d").innerHTML = SLOTS.slice(0, 7).map(([k, n]) => { const m = meta2.items[k]; return `<div class="slot">
-    <div class="th">${m ? `<img src="${m.th}">` : "немає"}</div><div class="nm">${n}</div>
-    <div class="row"><label class="up">${m ? "Замінити" : "Додати"}<input type="file" accept="image/*" hidden data-up="tv2day" data-key="${k}"></label>
-    ${m ? `<button class="x mini" data-sdel="tv2" data-key="${k}">✕</button>` : ""}</div></div>`; }).join("");
-  $("#tv2").innerHTML = meta2.order.map((id, i) => { const m = meta2.items[id]; return `<div class="slot">
-    <div class="th">${m ? `<img src="${m.th}">` : "…"}</div><div class="nm">№ ${i + 1}</div>
-    <div class="row"><button class="s mini" data-smove="-1" data-key="${id}">↑</button><button class="s mini" data-smove="1" data-key="${id}">↓</button>
-    <button class="x mini" data-sdel="tv2" data-key="${id}">✕</button></div></div>`; }).join("") || "<small>Поки немає слайдів</small>";
+  $("#tv1").innerHTML = SLOTS.map(([k, s, n]) => tile("tv1", k, meta1[k], n, "tv1")).join("");
+  $("#tv2d").innerHTML = SLOTS.slice(0, 7).map(([k, s, n]) => tile("tv2day", k, meta2.items[k], n, "tv2")).join("");
+  const last = meta2.order.length - 1;
+  $("#tv2").innerHTML = meta2.order.map((id, i) => { const m = meta2.items[id]; return `<div class="tile has">
+      <div class="th">${m ? `<img src="${m.th}">` : "…"}<span class="num">№ ${i + 1}</span></div>
+      <button class="rm" data-sdel="tv2" data-key="${id}" aria-label="Видалити">✕</button>
+      ${i > 0 ? `<button class="mv l" data-smove="-1" data-key="${id}" aria-label="Раніше">←</button>` : ""}
+      ${i < last ? `<button class="mv r" data-smove="1" data-key="${id}" aria-label="Пізніше">→</button>` : ""}</div>`; }).join("")
+    + `<div class="tile addtile"><label class="pick"><div class="th">+<span class="cap">Додати</span></div><input type="file" accept="image/*" multiple hidden data-up="tv2"></label></div>`;
 }
 
 function loadImage(file) {
