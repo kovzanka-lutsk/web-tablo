@@ -14,6 +14,8 @@
     background:url(bg.png) center/cover no-repeat,
       radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
 
+  #snow{position:absolute;left:0;top:0;width:1672px;height:941px;pointer-events:none;z-index:5}
+
   /* шапка */
   #date{z-index:2;position:absolute;left:410px;top:22px;width:915px;height:136px;border-radius:32px;
     background:linear-gradient(#f4fbff,#bfe2ff);border:4px solid #a9d6ff;box-shadow:0 0 30px #5db4ff;
@@ -68,6 +70,7 @@
   <div id="pill">МАСОВЕ</div>
   <img id="big" src="title.png" alt="КАТАННЯ">
   <div id="rows"></div>
+  <canvas id="snow" width="1672" height="941"></canvas>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -93,6 +96,33 @@
       });
     }
   } catch (e) { console.error(e); }
+
+  // --- падіння снігу ---
+  (function(){
+    const cv=document.getElementById("snow"), ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+    const spr=document.createElement("canvas"); spr.width=spr.height=32;
+    const sc=spr.getContext("2d"), g=sc.createRadialGradient(16,16,0,16,16,16);
+    g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.35,"rgba(235,248,255,.85)"); g.addColorStop(1,"rgba(200,230,255,0)");
+    sc.fillStyle=g; sc.fillRect(0,0,32,32);
+    const N=110, f=[];
+    for(let i=0;i<N;i++){
+      const d=Math.random();               // глибина: 0 далеко, 1 близько
+      f.push({x:Math.random()*W,y:Math.random()*H,s:6+d*20,v:35+d*85,a:.35+d*.55,p:Math.random()*6.28,w:.4+Math.random()*.8,sw:15+d*30});
+    }
+    let last=performance.now();
+    function tick(now){
+      const dt=Math.min((now-last)/1000,.1); last=now;
+      ctx.clearRect(0,0,W,H);
+      for(const o of f){
+        o.y+=o.v*dt; o.p+=o.w*dt;
+        const x=o.x+Math.sin(o.p)*o.sw;
+        if(o.y>H+20){o.y=-20;o.x=Math.random()*W;}
+        ctx.globalAlpha=o.a; ctx.drawImage(spr,x-o.s/2,o.y-o.s/2,o.s,o.s);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
 </script>
 </body>
 </html>
