@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Масове катання</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:#031a52;overflow:hidden;cursor:none}
+  body{font-family:'Montserrat',Arial,sans-serif}
+  #stage{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform-origin:center;
+    background:url(bg.jpg) center/cover no-repeat,
+      radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
+
+  /* шапка */
+  #date{position:absolute;left:410px;top:22px;width:915px;height:136px;border-radius:32px;
+    background:linear-gradient(#f4fbff,#bfe2ff);border:4px solid #a9d6ff;box-shadow:0 0 30px #5db4ff;
+    display:flex;align-items:center;justify-content:center;gap:28px}
+  #date svg{width:92px;height:92px;flex:none}
+  #range{font-size:98px;font-weight:900;color:#0a1e5a;letter-spacing:-1px;white-space:nowrap}
+  #pill{position:absolute;left:714px;top:154px;width:246px;height:40px;border-radius:20px;
+    background:linear-gradient(#f4fbff,#cfe9ff);border:3px solid #7dbdff;color:#0a1e5a;
+    font-weight:900;font-size:30px;text-align:center;line-height:34px;letter-spacing:2px}
+  #big{position:absolute;left:0;width:1672px;top:176px;text-align:center;font-size:112px;font-weight:900;line-height:120px;
+    letter-spacing:2px;background:linear-gradient(#ffffff 10%,#a9e0ff 50%,#3f93e6 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #0a3f9a;
+    filter:drop-shadow(0 0 14px #66c4ff) drop-shadow(0 6px 4px #031a52)}
+
+  /* таблиця */
+  #rows{position:absolute;left:35px;top:300px;width:1622px;height:557px;display:flex;flex-direction:column;gap:5px}
+  .day{display:flex;gap:6px;min-height:0}
+  .dn{width:378px;flex:none;border-radius:16px;border:3px solid #7fb8ff;
+    background:linear-gradient(#123a9c,#06185a);box-shadow:0 0 14px #2f8cff inset;
+    display:flex;align-items:center;gap:26px;padding-left:24px;color:#fff;font-weight:900;font-size:37px;white-space:nowrap}
+  .sf{font-size:44px;color:#fff;text-shadow:0 0 10px #8fd0ff;width:52px;text-align:center}
+  .dt{flex:1;border-radius:16px;border:3px solid #7fb8ff;overflow:hidden;
+    background:linear-gradient(#f7fcff,#cfe8ff);display:flex;flex-direction:column;justify-content:center;padding:0 32px}
+  .lines{display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .line{display:flex;align-items:center;gap:24px}
+  .it{font-weight:900;color:#0a1e5a;font-size:47px;white-space:nowrap}
+  .it.note{color:#1c52d6;font-size:31px;font-weight:800}
+  .it.dark,.it.light{font-style:italic;font-size:28px;padding:2px 28px;border-radius:30px;font-weight:700}
+  .it.dark{background:linear-gradient(#10308e,#06173f);color:#fff;border:2px solid #0a2a80}
+  .it.light{background:linear-gradient(#f0faff,#bfe3ff);border:2px solid #7dbdff}
+  .it b{font-weight:900}
+  .sep{display:inline-block;width:3px;height:1em;background:#0a1e5a;margin:0 22px;vertical-align:middle;font-size:40px}
+  .line>.sep{margin:0;height:34px}
+
+  /* події */
+  .ev .dt{padding:0;justify-content:flex-start}
+  .ttl{flex:none;height:46px;background:linear-gradient(#143fa8,#06185a);color:#fff;font-style:italic;font-weight:900;
+    font-size:32px;display:flex;align-items:center;justify-content:center;gap:16px;text-shadow:0 0 10px #6cc0ff}
+  .sk{font-style:normal;font-size:30px}
+  .ev .lines{flex:1;padding:0 32px;justify-content:center;align-items:center}
+  .ev .line{justify-content:center}
+  .ev .it.time{font-size:36px}
+  .ev .it.note{font-size:28px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="date">
+    <svg viewBox="0 0 64 64"><rect x="4" y="10" width="56" height="50" rx="10" fill="#0a1e5a"/><rect x="10" y="26" width="44" height="28" rx="4" fill="#dff1ff"/>
+      <rect x="16" y="2" width="6" height="14" rx="3" fill="#0a1e5a" stroke="#dff1ff" stroke-width="2"/><rect x="42" y="2" width="6" height="14" rx="3" fill="#0a1e5a" stroke="#dff1ff" stroke-width="2"/>
+      <g fill="#0a1e5a"><rect x="15" y="30" width="8" height="6" rx="1"/><rect x="28" y="30" width="8" height="6" rx="1"/><rect x="41" y="30" width="8" height="6" rx="1"/><rect x="15" y="40" width="8" height="6" rx="1"/><rect x="28" y="40" width="8" height="6" rx="1"/><rect x="41" y="40" width="8" height="6" rx="1"/></g></svg>
+    <span id="range"></span>
+  </div>
+  <div id="pill">МАСОВЕ</div>
+  <div id="big">КАТАННЯ</div>
+  <div id="rows"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+  const stage = document.getElementById("stage");
+  function fit(){ const s = Math.min(innerWidth/1672, innerHeight/941); stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  addEventListener("resize", fit); fit();
+  document.addEventListener("click", () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen());
+
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem("schedule")); } catch (e) {}
+  renderSchedule(cached || DEFAULT_DATA);
+
+  try {
+    if (window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      firebase.database().ref("schedule").on("value", snap => {
+        const v = snap.val();
+        if (v) { localStorage.setItem("schedule", JSON.stringify(v)); renderSchedule(v); }
+      });
+    }
+  } catch (e) { console.error(e); }
+</script>
+</body>
+</html>

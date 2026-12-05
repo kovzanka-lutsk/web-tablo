@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Графік — редактор</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eaf3ff;color:#0a1e5a;padding:12px 12px 90px}
+  h1{font-size:20px;margin:6px 0 12px}
+  input,select,button{font:inherit;width:100%;padding:11px;border:2px solid #9cc7ff;border-radius:10px;background:#fff;color:#0a1e5a;margin-top:6px}
+  .card{background:#fff;border:2px solid #9cc7ff;border-radius:14px;padding:12px;margin-bottom:12px}
+  .h{font-weight:800;font-size:18px}
+  .blk{border-top:2px dashed #cfe3ff;margin-top:10px;padding-top:6px}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1}.row .x{flex:none;width:48px;background:#ffe3e3;border-color:#ff9c9c}
+  label.c{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px}
+  label.c input{width:auto;margin:0}
+  button.p{background:#1c52d6;color:#fff;border-color:#1c52d6;font-weight:700}
+  button.s{background:#e6f1ff}
+  #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:#fff;border-top:2px solid #9cc7ff}
+  #msg{text-align:center;font-size:14px;min-height:18px;margin-top:6px}
+  small{opacity:.7}
+</style>
+</head>
+<body>
+<div id="login" class="card" style="display:none">
+  <h1>Вхід</h1>
+  <input id="em" type="email" placeholder="Email" autocomplete="username">
+  <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
+  <button class="p" onclick="doLogin()">Увійти</button>
+  <div id="lmsg" style="margin-top:8px"></div>
+</div>
+
+<div id="app" style="display:none">
+  <h1>Графік катання</h1>
+  <div class="card"><small>Дати (показуються зверху)</small><input id="range" class="h" placeholder="30.11 - 06.12"></div>
+  <div id="days"></div>
+  <button class="s" onclick="resetDemo()">Скинути до прикладу</button>
+  <div id="bar"><button class="p" onclick="save()" style="margin:0">Зберегти й показати на ТВ</button><div id="msg"></div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const KINDS = { time: "Час (великий)", note: "Примітка (синя)", dark: "Темна плашка", light: "Світла плашка" };
+let data = null, ref = null;
+
+firebase.initializeApp(FIREBASE_CONFIG);
+ref = firebase.database().ref("schedule");
+firebase.auth().onAuthStateChanged(async u => {
+  $("#login").style.display = u ? "none" : "block";
+  $("#app").style.display = u ? "block" : "none";
+  if (u) {
+    const s = await ref.once("value");
+    data = s.val() || JSON.parse(JSON.stringify(DEFAULT_DATA));
+    ui();
+  }
+});
+function doLogin() {
+  firebase.auth().signInWithEmailAndPassword($("#em").value, $("#pw").value)
+    .catch(e => $("#lmsg").textContent = "Помилка входу: " + e.message);
+}
+
+function ui() {
+  $("#range").value = data.range || "";
+  $("#days").innerHTML = data.days.map((d, di) => `
+    <div class="card">
+      <input class="h" data-d="${di}" data-f="name" value="${esc(d.name)}">
+      <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…). Порожньо — якщо немає" value="${esc(d.title)}">
+      ${(d.items || []).map((it, ii) => `
+        <div class="blk">
+          <div class="row">
+            <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${it.k === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+            <button class="x" data-act="del" data-d="${di}" data-i="${ii}">✕</button>
+          </div>
+          <input data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис плашки (Змагання:)" value="${esc(it.l)}">
+          <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
+          <label class="c"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}> з нового рядка</label>
+        </div>`).join("")}
+      <button class="s" data-act="add" data-d="${di}">+ Додати блок</button>
+    </div>`).join("");
+}
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "range") { data.range = t.value; return; }
+  if (t.dataset.d === undefined) return;
+  const d = data.days[+t.dataset.d];
+  const v = t.type === "checkbox" ? t.checked : t.value;
+  if (t.dataset.i === undefined) d[t.dataset.f] = v;
+  else { d.items = d.items || []; d.items[+t.dataset.i][t.dataset.f] = v; }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const d = data.days[+b.dataset.d]; d.items = d.items || [];
+  if (b.dataset.act === "add") d.items.push({ k: "time", t: "" });
+  if (b.dataset.act === "del") d.items.splice(+b.dataset.i, 1);
+  ui();
+});
+
+async function save() {
+  try {
+    await ref.set(JSON.parse(JSON.stringify(data)));
+    $("#msg").textContent = "✓ Збережено — ТВ оновиться за кілька секунд";
+  } catch (e) { $("#msg").textContent = "Помилка: " + e.message; }
+}
+function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
+</script>
+</body>
+</html>
