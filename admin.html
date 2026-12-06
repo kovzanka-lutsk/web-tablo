@@ -133,7 +133,8 @@
 
     <!-- ТВ 1 -->
     <section id="p-tv1" class="panel">
-      <p class="note">Порядок: графік → картинка сьогоднішнього дня → графік → «Постійна» → знову графік. Торкніться плитки, щоб додати чи замінити фото. Зберігається одразу.</p>
+      <p class="note">Порядок: графік → слайди по черзі (у порядку нижче) → знову графік. Зберігається одразу.</p>
+      <h2>Слайди по черзі</h2>
       <div id="tv1" class="grid"></div>
     </section>
 
@@ -302,13 +303,24 @@ $("#pngBtn").addEventListener("click", exportPng);
 
 /* ---------------- Слайди ---------------- */
 const SLOTS = [["mon","Пн","Понеділок"],["tue","Вт","Вівторок"],["wed","Ср","Середа"],["thu","Чт","Четвер"],["fri","Пт","П’ятниця"],["sat","Сб","Субота"],["sun","Нд","Неділя"],["always","★","Постійна"]];
-let meta1 = {}, meta2 = { order: [], items: {} }, slidesBound = false;
+let meta1 = { order: [], items: {} }, meta2 = { order: [], items: {} }, slidesBound = false, migrated = false;
+const LEGACY = ["mon","tue","wed","thu","fri","sat","sun","always"];
 const sdb = () => firebase.database();
 
 function listenSlides() {
   if (slidesBound) return; slidesBound = true;
-  sdb().ref("slideMeta/tv1").on("value", s => { meta1 = s.val() || {}; renderSlides(); });
+  sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {} }; migrateLegacy(m); renderSlides(); });
   sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {} }; renderSlides(); });
+}
+function migrateLegacy(m) {      // старі картинки ТВ 1 (дні тижня та «постійна») стають звичайними слайдами списку
+  if (migrated) return;
+  const old = LEGACY.filter(k => m[k] && m[k].th);
+  if (!old.length) { migrated = true; return; }
+  migrated = true;
+  const up = {}, order = (m.order || []).concat(old);
+  old.forEach(k => { up["slideMeta/tv1/items/" + k] = m[k]; up["slideMeta/tv1/" + k] = null; });
+  up["slideMeta/tv1/order"] = order;
+  sdb().ref().update(up).catch(e => console.error(e));
 }
 function tile(kind, key, m, cap, delTv) {
   return `<div class="tile${m ? " has" : ""}"><label class="pick"><div class="th">${m ? `<img src="${m.th}">` : "+"}<span class="cap">${cap}</span></div>
@@ -316,15 +328,18 @@ function tile(kind, key, m, cap, delTv) {
     ${m ? `<button class="rm" data-sdel="${delTv}" data-key="${key}" aria-label="Видалити">✕</button>` : ""}</div>`;
 }
 function renderSlides() {
-  $("#tv1").innerHTML = SLOTS.map(([k, s, n]) => tile("tv1", k, meta1[k], n, "tv1")).join("");
+  $("#tv1").innerHTML = listHtml("tv1", meta1);
   $("#tv2d").innerHTML = SLOTS.slice(0, 7).map(([k, s, n]) => tile("tv2day", k, meta2.items[k], n, "tv2")).join("");
-  const last = meta2.order.length - 1;
-  $("#tv2").innerHTML = meta2.order.map((id, i) => { const m = meta2.items[id]; return `<div class="tile has">
+  $("#tv2").innerHTML = listHtml("tv2", meta2);
+}
+function listHtml(tv, meta) {
+  const last = meta.order.length - 1;
+  return meta.order.map((id, i) => { const m = meta.items[id]; return `<div class="tile has">
       <div class="th">${m ? `<img src="${m.th}">` : "…"}<span class="num">№ ${i + 1}</span></div>
-      <button class="rm" data-sdel="tv2" data-key="${id}" aria-label="Видалити">✕</button>
-      ${i > 0 ? `<button class="mv l" data-smove="-1" data-key="${id}" aria-label="Раніше">←</button>` : ""}
-      ${i < last ? `<button class="mv r" data-smove="1" data-key="${id}" aria-label="Пізніше">→</button>` : ""}</div>`; }).join("")
-    + `<div class="tile addtile"><label class="pick"><div class="th">+<span class="cap">Додати</span></div><input type="file" accept="image/*" multiple hidden data-up="tv2"></label></div>`;
+      <button class="rm" data-sdel="${tv}" data-key="${id}" aria-label="Видалити">✕</button>
+      ${i > 0 ? `<button class="mv l" data-smove="-1" data-tv="${tv}" data-key="${id}" aria-label="Раніше">←</button>` : ""}
+      ${i < last ? `<button class="mv r" data-smove="1" data-tv="${tv}" data-key="${id}" aria-label="Пізніше">→</button>` : ""}</div>`; }).join("")
+    + `<div class="tile addtile"><label class="pick"><div class="th">+<span class="cap">Додати</span></div><input type="file" accept="image/*" multiple hidden data-up="${tv}"></label></div>`;
 }
 
 function loadImage(file) {
@@ -340,14 +355,11 @@ async function prepare(file) {
   for (const q of [.75, .65, .55]) if (img.length > 1100000) img = draw(1920, 1080, q);
   return { img, th: draw(320, 180, .7) };
 }
-async function uploadSlide(kind, key, file) {          // kind: tv1 | tv2day (картинка дня) | tv2 (слайд зі списку)
+async function uploadSlide(kind, key, file) {          // kind: tv1 | tv2 (слайд зі списку) | tv2day (картинка дня)
   const { img, th } = await prepare(file), ts = Date.now(), up = {}, tv = kind === "tv1" ? "tv1" : "tv2";
   up[`slideData/${tv}/${key}`] = img;
-  if (kind === "tv1") up[`slideMeta/tv1/${key}`] = { ts, th };
-  else {
-    up[`slideMeta/tv2/items/${key}`] = { ts, th };
-    if (kind === "tv2") { meta2.order = meta2.order.concat(key); up["slideMeta/tv2/order"] = meta2.order; }
-  }
+  up[`slideMeta/${tv}/items/${key}`] = { ts, th };
+  if (kind !== "tv2day") { const meta = tv === "tv1" ? meta1 : meta2; meta.order = meta.order.concat(key); up[`slideMeta/${tv}/order`] = meta.order; }
   await sdb().ref().update(up);
 }
 document.addEventListener("change", async e => {
@@ -355,9 +367,10 @@ document.addEventListener("change", async e => {
   const files = [...t.files]; t.value = ""; if (!files.length) return;
   try {
     for (let i = 0; i < files.length; i++) {
-      if (t.dataset.up === "tv2" && meta2.order.length >= 40) { showMsg("Максимум 40 слайдів"); break; }
+      const isList = t.dataset.up === "tv1" || t.dataset.up === "tv2";
+      if (isList && (t.dataset.up === "tv1" ? meta1 : meta2).order.length >= 40) { showMsg("Максимум 40 слайдів"); break; }
       showMsg(`Завантаження ${i + 1} з ${files.length}…`);
-      const key = t.dataset.up === "tv2" ? Math.random().toString(36).slice(2, 8) : t.dataset.key;
+      const key = isList ? Math.random().toString(36).slice(2, 8) : t.dataset.key;
       await uploadSlide(t.dataset.up, key, files[i]);
     }
     showMsg("✓ Слайди збережено");
@@ -367,17 +380,18 @@ document.addEventListener("click", async e => {
   const del = e.target.closest("[data-sdel]"), mv = e.target.closest("[data-smove]");
   try {
     if (del) {
-      const tv = del.dataset.sdel, key = del.dataset.key, up = {};
+      const tv = del.dataset.sdel, key = del.dataset.key, up = {}, meta = tv === "tv1" ? meta1 : meta2;
       if (!confirm("Видалити слайд?")) return;
       up[`slideData/${tv}/${key}`] = null;
-      if (tv === "tv1") up[`slideMeta/tv1/${key}`] = null;
-      else { up[`slideMeta/tv2/items/${key}`] = null; meta2.order = meta2.order.filter(x => x !== key); up["slideMeta/tv2/order"] = meta2.order.length ? meta2.order : null; }
+      up[`slideMeta/${tv}/items/${key}`] = null;
+      meta.order = meta.order.filter(x => x !== key); up[`slideMeta/${tv}/order`] = meta.order.length ? meta.order : null;
       await sdb().ref().update(up); showMsg("✓ Видалено");
     } else if (mv) {
-      const i = meta2.order.indexOf(mv.dataset.key), j = i + parseInt(mv.dataset.smove);
-      if (i < 0 || j < 0 || j >= meta2.order.length) return;
-      const o = meta2.order.slice(); [o[i], o[j]] = [o[j], o[i]];
-      await sdb().ref("slideMeta/tv2/order").set(o); showMsg("✓ Порядок збережено");
+      const tv = mv.dataset.tv, meta = tv === "tv1" ? meta1 : meta2;
+      const i = meta.order.indexOf(mv.dataset.key), j = i + parseInt(mv.dataset.smove);
+      if (i < 0 || j < 0 || j >= meta.order.length) return;
+      const o = meta.order.slice(); [o[i], o[j]] = [o[j], o[i]];
+      await sdb().ref(`slideMeta/${tv}/order`).set(o); showMsg("✓ Порядок збережено");
     }
   } catch (err) { console.error(err); showMsg("Помилка слайдів: " + friendly(err)); }
 });
