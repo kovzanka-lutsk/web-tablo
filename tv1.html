@@ -161,8 +161,8 @@
     wake();
   })();
 
-  // ---- слайд-шоу: графік → картинка дня → графік → постійна картинка → знову графік ----
-  // Картинки лежать у папці slides/: mon, tue, wed, thu, fri, sat, sun та always (.png або .jpg)
+  // ---- слайд-шоу: графік → слайд 1 → слайд 2 → слайд 3 … → знову графік ----
+  // Слайди додаються в адмінці. Запасний варіант — файли в папці slides/: 1, 2, 3 … (.png або .jpg)
   // Перехід між слайдами — снігопад.
   (function(){
     if (EXPORT) { document.getElementById("fx").style.display = "none"; return; }
@@ -217,7 +217,6 @@
     }
 
     async function findImage(base){
-      if (fb.urls[base]) return fb.urls[base];                 // спершу — з адмінки, інакше — файли в папці slides/
       const v = Math.floor(Date.now()/600000);                // раз на 10 хв перевіряємо оновлені файли
       for (const e of EXTS){
         const u = `slides/${base}${e}?v=${v}`;
@@ -225,6 +224,12 @@
         if (ok) return u;
       }
       return null;
+    }
+    async function getList(){                               // слайди з адмінки, інакше — файли slides/1, 2, 3 …
+      if (fb.order && fb.order.length){ const l = fb.order.map(id => fb.urls[id]).filter(Boolean); if (l.length) return l; }
+      const out = [];
+      for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push(u); }
+      return out;
     }
     function show(url){
       if (!url){ layers.forEach(l => l.style.opacity = 0); stage.style.opacity = 1; return; }
@@ -234,10 +239,8 @@
     }
     async function next(){
       try {
-        const day = await findImage(DAYS[new Date().getDay()]);
-        const all = await findImage("always");
-        const imgs = [day, all].filter(Boolean);              // картинка дня і постійна
-        const seq = imgs.length ? imgs.flatMap(i => [null, i]) : [null];   // null = графік: графік, день, графік, постійна
+        const imgs = await getList();
+        const seq = [null, ...imgs];                          // null = графік: графік, картинка, картинка, картинка …
         if (seq.length > 1){ const target = seq[++pos % seq.length]; storm(() => show(target)); }
         else show(null);
       } catch (e) { console.error(e); }
