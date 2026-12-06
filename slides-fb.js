@@ -1,5 +1,5 @@
 // Слайди з Firebase: стежимо за списком і завантажуємо картинки у вигляді blob-посилань.
-// tv: "tv1" (ключі mon…sun, always) або "tv2" (список з порядком).
+// tv: "tv1" або "tv2". Структура: slideMeta/<tv> = { order:[id…], items:{id:{ts,th}} }.
 function watchSlides(tv) {
   const st = { urls: {}, order: null, active: false };
   if (!(window.firebase && firebase.apps && firebase.apps.length)) return st;
@@ -7,8 +7,8 @@ function watchSlides(tv) {
   const db = firebase.database(), loaded = {};
   db.ref("slideMeta/" + tv).on("value", snap => {
     const m = snap.val() || {};
-    const items = tv === "tv2" ? (m.items || {}) : m;
-    st.order = tv === "tv2" ? (m.order || []) : null;
+    const items = m.items || {};
+    st.order = m.order || [];
     Object.keys(st.urls).forEach(id => {                       // видалені в адмінці
       if (!items[id]) { try { URL.revokeObjectURL(st.urls[id]); } catch (e) {} delete st.urls[id]; delete loaded[id]; }
     });
