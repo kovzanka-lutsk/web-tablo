@@ -18,7 +18,6 @@
   #stage{transition:opacity .4s ease}
   .slide{position:fixed;left:0;top:0;width:100%;height:100%;background:#031a52 center/contain no-repeat;opacity:0;transition:opacity .4s ease;pointer-events:none;z-index:10}
   #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:20}
-  #snow{position:absolute;left:0;top:0;width:1672px;height:941px;pointer-events:none;z-index:5}
 
   /* шапка */
   #date{z-index:2;position:absolute;left:410px;top:22px;width:915px;height:136px;border-radius:32px;
@@ -74,7 +73,6 @@
   <div id="pill">МАСОВЕ</div>
   <img id="big" src="title.png" alt="КАТАННЯ">
   <div id="rows"></div>
-  <canvas id="snow" width="1672" height="941"></canvas>
 </div>
 
 <div class="slide" id="slideA"></div>
@@ -86,6 +84,7 @@
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script src="slides-fb.js"></script>
+<script src="snow.js"></script>
 <script>
   const EXPORT = /[?&]export=1/.test(location.search); // режим для створення картинки з адмінки
   const stage = document.getElementById("stage");
@@ -125,33 +124,6 @@
     }
   } catch (e) { console.error(e); }
 
-  // --- падіння снігу ---
-  (function(){
-    if (EXPORT) { document.getElementById("snow").style.display = "none"; return; }
-    const cv=document.getElementById("snow"), ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
-    const spr=document.createElement("canvas"); spr.width=spr.height=32;
-    const sc=spr.getContext("2d"), g=sc.createRadialGradient(16,16,0,16,16,16);
-    g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.35,"rgba(235,248,255,.85)"); g.addColorStop(1,"rgba(200,230,255,0)");
-    sc.fillStyle=g; sc.fillRect(0,0,32,32);
-    const N=110, f=[];
-    for(let i=0;i<N;i++){
-      const d=Math.random();               // глибина: 0 далеко, 1 близько
-      f.push({x:Math.random()*W,y:Math.random()*H,s:6+d*20,v:35+d*85,a:.35+d*.55,p:Math.random()*6.28,w:.4+Math.random()*.8,sw:15+d*30});
-    }
-    let last=performance.now();
-    function tick(now){
-      const dt=Math.min((now-last)/1000,.1); last=now;
-      ctx.clearRect(0,0,W,H);
-      for(const o of f){
-        o.y+=o.v*dt; o.p+=o.w*dt;
-        const x=o.x+Math.sin(o.p)*o.sw;
-        if(o.y>H+20){o.y=-20;o.x=Math.random()*W;}
-        ctx.globalAlpha=o.a; ctx.drawImage(spr,x-o.s/2,o.y-o.s/2,o.s,o.s);
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  })();
 
   // мишка ховається після 3 секунд бездіяльності і з’являється, щойно нею поворухнути
   (function(){
