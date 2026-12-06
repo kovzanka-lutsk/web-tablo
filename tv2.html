@@ -21,7 +21,57 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="slides-fb.js"></script>
-<script src="snow.js"></script>
+<script>
+// Постійний сніг поверх усього екрана (і на графіку, і на картинках).
+// Кількість: ?snow=1.5 в адресі (1 — звичайно, 0 — вимкнути).
+(function () {
+  if (/[?&]export=1/.test(location.search)) return;
+  const q = parseFloat(new URLSearchParams(location.search).get("snow"));
+  const density = isNaN(q) ? 1 : q;
+  if (density <= 0) return;
+
+  const cv = document.createElement("canvas");
+  cv.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:15;display:block";
+  document.body.appendChild(cv);
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, k = 1, flakes = [];
+
+  const spr = document.createElement("canvas"); spr.width = spr.height = 32;
+  const sc = spr.getContext("2d"), g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(255,255,255,.95)"); g.addColorStop(.62, "rgba(150,205,255,.55)"); g.addColorStop(1, "rgba(120,190,255,0)");
+  sc.fillStyle = g; sc.fillRect(0, 0, 32, 32);
+
+  function make(randomY) {
+    const d = Math.random();                                   // глибина: 0 далеко, 1 близько
+    return { x: Math.random() * W, y: randomY ? Math.random() * H : -30 * k, s: (9 + d * 27) * k, v: (40 + d * 95) * k,
+             a: .65 + d * .35, p: Math.random() * 6.28, w: .4 + Math.random() * .8, sw: (15 + d * 30) * k };
+  }
+  function resize() {
+    W = cv.width = document.documentElement.clientWidth || innerWidth;
+    H = cv.height = document.documentElement.clientHeight || innerHeight;
+    k = H / 1080;
+    const n = Math.min(320, Math.round(150 * density * (W * H) / (1920 * 1080)) + 40);
+    flakes = Array.from({ length: n }, () => make(true));
+  }
+  addEventListener("resize", resize); resize();
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min((now - last) / 1000, .1); last = now;
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < flakes.length; i++) {
+      const o = flakes[i];
+      o.y += o.v * dt; o.p += o.w * dt;
+      if (o.y > H + 30 * k) { flakes[i] = make(false); continue; }
+      ctx.globalAlpha = o.a;
+      ctx.drawImage(spr, o.x + Math.sin(o.p) * o.sw - o.s / 2, o.y - o.s / 2, o.s, o.s);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
 <script>
   // Другий ТВ: спершу картинка сьогоднішнього дня тижня, далі слайди по черзі.
   // Картинки додаються в адмінці. Запасний варіант — файли в папці slides2/: mon…sun для дня і 1, 2, 3 … для решти.
