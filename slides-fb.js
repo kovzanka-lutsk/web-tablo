@@ -1,7 +1,7 @@
 // Слайди з Firebase: стежимо за списком і завантажуємо картинки у вигляді blob-посилань.
 // tv: "tv1" або "tv2". Структура: slideMeta/<tv> = { order:[id…], items:{id:{ts,th}} }.
 function watchSlides(tv) {
-  const st = { urls: {}, order: null, active: false };
+  const st = { urls: {}, order: null, active: false, sec: 0, secGraph: 0 };
   if (!(window.firebase && firebase.apps && firebase.apps.length)) return st;
   st.active = true;
   const db = firebase.database(), loaded = {};
@@ -9,6 +9,8 @@ function watchSlides(tv) {
     const m = snap.val() || {};
     const items = m.items || {};
     st.order = m.order || [];
+    st.sec = Number(m.sec) || 0;                               // час на слайд (сек), задається в адмінці
+    st.secGraph = Number(m.secGraph) || 0;                     // час показу графіка (сек), лише для ТВ 1
     Object.keys(st.urls).forEach(id => {                       // видалені в адмінці
       if (!items[id]) { try { URL.revokeObjectURL(st.urls[id]); } catch (e) {} delete st.urls[id]; delete loaded[id]; }
     });
