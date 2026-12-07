@@ -77,7 +77,8 @@
   // Картинки додаються в адмінці. Запасний варіант — файли в папці slides2/: mon…sun для дня і 1, 2, 3 … для решти.
   // Перехід — снігопад.
   const q = new URLSearchParams(location.search).get("t");
-  const SLIDE_MS = (parseFloat(q) || 10) * 1000;   // скільки секунд тримати кожен слайд
+  const qMs = parseFloat(q) > 0 ? parseFloat(q) * 1000 : 0;       // ?t=15 в адресі примусово задає час (сек)
+  const slideMs = () => qMs || (fb.sec > 0 ? fb.sec * 1000 : 10000);   // час на слайд — з адмінки
   const STORM_MS = 1000;                           // тривалість снігопаду-переходу
   const FOLDER = "slides2";
   const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
@@ -160,10 +161,10 @@
       else if (list.length > 1){ const target = list[pos % list.length]; storm(() => show(target)); }
       pos++;
     } catch (e) { console.error(e); }
-    setTimeout(next, SLIDE_MS + 300);
+    setTimeout(next, slideMs() + 300);
   }
   // перший слайд — одразу, без снігопаду
-  (async () => { if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500)); list = await buildList(); if (list.length) { show(list[0]); pos = 1; } setTimeout(next, SLIDE_MS); })();
+  (async () => { if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500)); list = await buildList(); if (list.length) { show(list[0]); pos = 1; } setTimeout(next, slideMs()); })();
 
   // мишка ховається після 3 секунд бездіяльності
   (function(){
