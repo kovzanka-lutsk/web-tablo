@@ -189,7 +189,9 @@
   (function(){
     if (EXPORT) { document.getElementById("fx").style.display = "none"; return; }
     const q = new URLSearchParams(location.search).get("t");
-    const SLIDE_MS = (parseFloat(q) || 10) * 1000;            // скільки секунд тримати кожен слайд
+    const qMs = parseFloat(q) > 0 ? parseFloat(q) * 1000 : 0;  // ?t=15 в адресі примусово задає час (сек)
+    const slideMs = () => qMs || (fb.sec > 0 ? fb.sec * 1000 : 10000);            // час на слайд — з адмінки
+    const graphMs = () => qMs || (fb.secGraph > 0 ? fb.secGraph * 1000 : slideMs()); // час графіка — з адмінки
     const STORM_MS = 1000;                                    // тривалість снігопаду-переходу
     const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
     const EXTS = [".png",".jpg",".jpeg",".webp"];
@@ -260,15 +262,16 @@
       layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0; stage.style.opacity = 0;
     }
     async function next(){
+      let wait = graphMs();
       try {
         const imgs = await getList();
         const seq = [null, ...imgs];                          // null = графік: графік, картинка, картинка, картинка …
-        if (seq.length > 1){ const target = seq[++pos % seq.length]; storm(() => show(target)); }
+        if (seq.length > 1){ const target = seq[++pos % seq.length]; wait = target ? slideMs() : graphMs(); storm(() => show(target)); }
         else show(null);
       } catch (e) { console.error(e); }
-      setTimeout(next, SLIDE_MS + 300);
+      setTimeout(next, wait + 300);
     }
-    setTimeout(next, SLIDE_MS);                               // спершу показується графік
+    setTimeout(next, graphMs());                              // спершу показується графік
   })();
 </script>
 </body>
