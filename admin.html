@@ -92,6 +92,20 @@
   #msg.show{opacity:1}
   body:not(.sched) #msg{bottom:16px}
 
+  /* посилання на сайт і час */
+  .site{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px;margin-bottom:10px}
+  .site .u{flex:1;min-width:0;font-size:11px;font-weight:600;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .site a,.site button{flex:none;height:32px;padding:0 10px;border-radius:9px;font-weight:800;font-size:12px;display:flex;align-items:center;text-decoration:none}
+  .site a{background:linear-gradient(#2a68e6,#1745b8);color:#fff}
+  .site button{background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
+  .time{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .time b{flex:1;font-size:13px;line-height:1.2}
+  .time small{display:block;font-weight:500;opacity:.65;font-size:11px}
+  .step{display:flex;align-items:center;gap:4px}
+  .step button{width:34px;height:34px;border-radius:10px;background:var(--ice);border:1.5px solid var(--line);font-weight:900;font-size:18px;line-height:1}
+  .step input{width:58px;text-align:center;font-weight:800;font-size:16px;padding:0}
+  .step span{font-size:12px;font-weight:700;opacity:.7}
+
   /* вхід */
   #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
   #login h1{margin:0 0 4px;font-size:18px}
@@ -126,6 +140,7 @@
   <main>
     <!-- ГРАФІК -->
     <section id="p-sched" class="panel on">
+      <div class="site" data-page="index.html"></div>
       <div class="card range"><b>📅 Дати</b><input id="range" placeholder="30.11 - 06.12"></div>
       <div id="days"></div>
       <button class="reset" onclick="resetDemo()">Скинути до прикладу</button>
@@ -133,6 +148,13 @@
 
     <!-- ТВ 1 -->
     <section id="p-tv1" class="panel">
+      <div class="site" data-page="tv1.html"></div>
+      <div class="card">
+        <div class="time"><b>⏱ Час на слайд<small>скільки секунд показується кожна картинка</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv1:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:sec">+</button></div></div>
+        <div class="time" style="margin:0"><b>⏱ Час графіка<small>скільки секунд показується графік</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv1:secGraph">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:secGraph" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:secGraph">+</button></div></div>
+      </div>
       <p class="note">Порядок: графік → слайди по черзі (у порядку нижче) → знову графік. Зберігається одразу.</p>
       <h2>Слайди по черзі</h2>
       <div id="tv1" class="grid"></div>
@@ -140,6 +162,11 @@
 
     <!-- ТВ 2 -->
     <section id="p-tv2" class="panel">
+      <div class="site" data-page="tv2.html"></div>
+      <div class="card">
+        <div class="time" style="margin:0"><b>⏱ Час на слайд<small>скільки секунд показується кожна картинка</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv2:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv2:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv2:sec">+</button></div></div>
+      </div>
       <p class="note">Спершу завжди показується картинка сьогоднішнього дня, далі — слайди зі списку по черзі. Зберігається одразу.</p>
       <h2>Картинки днів тижня</h2>
       <div id="tv2d" class="grid"></div>
@@ -309,8 +336,8 @@ const sdb = () => firebase.database();
 
 function listenSlides() {
   if (slidesBound) return; slidesBound = true;
-  sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {} }; migrateLegacy(m); renderSlides(); });
-  sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {} }; renderSlides(); });
+  sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {}, sec: m.sec, secGraph: m.secGraph }; migrateLegacy(m); renderSlides(); showSecs(); });
+  sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {}, sec: m.sec }; renderSlides(); showSecs(); });
 }
 function migrateLegacy(m) {      // старі картинки ТВ 1 (дні тижня та «постійна») стають звичайними слайдами списку
   if (migrated) return;
@@ -394,6 +421,48 @@ document.addEventListener("click", async e => {
       await sdb().ref(`slideMeta/${tv}/order`).set(o); showMsg("✓ Порядок збережено");
     }
   } catch (err) { console.error(err); showMsg("Помилка слайдів: " + friendly(err)); }
+});
+
+/* ---------- посилання на сайти ---------- */
+document.querySelectorAll(".site").forEach(el => {
+  const url = new URL(el.dataset.page, location.href).href;
+  el.innerHTML = `<span class="u">${esc(url.replace(/^https?:\/\//, ""))}</span><button type="button" data-copy="${esc(url)}">Копіювати</button><a href="${esc(url)}" target="_blank" rel="noopener">Відкрити ↗</a>`;
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); showMsg("✓ Посилання скопійовано"); }
+  catch (err) { prompt("Скопіюйте посилання:", b.dataset.copy); }
+});
+
+/* ---------- час на слайд ---------- */
+function showSecs() {
+  document.querySelectorAll("[data-secin]").forEach(i => {
+    if (document.activeElement === i) return;
+    const [tv, f] = i.dataset.secin.split(":"), m = tv === "tv1" ? meta1 : meta2;
+    i.value = m[f] || "";
+  });
+}
+const secTimers = {};
+function saveSec(tv, f, v) {
+  v = Math.max(3, Math.min(300, Math.round(+v) || 10));
+  (tv === "tv1" ? meta1 : meta2)[f] = v;
+  clearTimeout(secTimers[tv + f]);
+  secTimers[tv + f] = setTimeout(async () => {
+    try { await sdb().ref(`slideMeta/${tv}/${f}`).set(v); showMsg(`✓ ${tv === "tv1" ? "ТВ 1" : "ТВ 2"}: ${v} с`); }
+    catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+  }, 600);
+  return v;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const [tv, f] = b.dataset.sec.split(":"), m = tv === "tv1" ? meta1 : meta2;
+  const cur = m[f] || (f === "secGraph" ? (m.sec || 10) : 10);
+  const v = saveSec(tv, f, cur + parseInt(b.dataset.step));
+  document.querySelector(`[data-secin="${tv}:${f}"]`).value = v;
+});
+document.addEventListener("change", e => {
+  const i = e.target.closest("[data-secin]"); if (!i || i.value === "") return;
+  const [tv, f] = i.dataset.secin.split(":"); i.value = saveSec(tv, f, i.value);
 });
 function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
 </script>
