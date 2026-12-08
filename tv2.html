@@ -141,12 +141,12 @@
     const out = [];
     const dk = DAYS[new Date().getDay()];                    // 1) картинка сьогоднішнього дня
     const day = fb.urls[dk] || await findImage(dk);
-    if (day) out.push(day);
+    if (day) out.push({ url: day, sec: fb.secs && fb.secs[dk] });
     if (fb.order && fb.order.length) {                       // 2) слайди з адмінки у вибраному порядку
-      const l = fb.order.map(id => fb.urls[id]).filter(Boolean);
+      const l = fb.order.filter(id => fb.urls[id]).map(id => ({ url: fb.urls[id], sec: fb.secs && fb.secs[id] }));
       if (l.length) return out.concat(l);
     }
-    for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push(u); }   // запасний варіант: файли
+    for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push({ url: u }); }   // запасний варіант: файли
     return out;
   }
   function show(url){
@@ -154,17 +154,25 @@
     layers[cur].style.backgroundImage = `url("${url}")`;
     layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0;
   }
+  const secOf = t => qMs || (t && t.sec > 0 ? t.sec * 1000 : slideMs());   // свій час слайда або загальний
   async function next(){
+    let wait = slideMs();
     try {
       if (pos % Math.max(list.length, 1) === 0) list = await buildList();   // список оновлюється на початку кожного кола
-      if (list.length === 1) show(list[0]);
-      else if (list.length > 1){ const target = list[pos % list.length]; storm(() => show(target)); }
+      if (list.length === 1) { show(list[0].url); wait = secOf(list[0]); }
+      else if (list.length > 1){ const target = list[pos % list.length]; wait = secOf(target); storm(() => show(target.url)); }
       pos++;
     } catch (e) { console.error(e); }
-    setTimeout(next, slideMs() + 300);
+    setTimeout(next, wait + 300);
   }
   // перший слайд — одразу, без снігопаду
-  (async () => { if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500)); list = await buildList(); if (list.length) { show(list[0]); pos = 1; } setTimeout(next, slideMs()); })();
+  (async () => {
+    if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500));
+    list = await buildList();
+    let wait = slideMs();
+    if (list.length) { show(list[0].url); wait = secOf(list[0]); pos = 1; }
+    setTimeout(next, wait);
+  })();
 
   // мишка ховається після 3 секунд бездіяльності
   (function(){
