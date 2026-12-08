@@ -250,9 +250,12 @@
       return null;
     }
     async function getList(){                               // слайди з адмінки, інакше — файли slides/1, 2, 3 …
-      if (fb.order && fb.order.length){ const l = fb.order.map(id => fb.urls[id]).filter(Boolean); if (l.length) return l; }
+      if (fb.order && fb.order.length){
+        const l = fb.order.filter(id => fb.urls[id]).map(id => ({ url: fb.urls[id], sec: fb.secs && fb.secs[id] }));
+        if (l.length) return l;
+      }
       const out = [];
-      for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push(u); }
+      for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push({ url: u }); }
       return out;
     }
     function show(url){
@@ -261,17 +264,23 @@
       layers[cur].style.backgroundImage = `url("${url}")`;
       layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0; stage.style.opacity = 0;
     }
-    async function next(){
+    const secOf = t => qMs || (t && t.sec > 0 ? t.sec * 1000 : slideMs());   // свій час слайда або загальний
+    async function next(first){
       let wait = graphMs();
       try {
         const imgs = await getList();
-        const seq = [null, ...imgs];                          // null = графік: графік, картинка, картинка, картинка …
-        if (seq.length > 1){ const target = seq[++pos % seq.length]; wait = target ? slideMs() : graphMs(); storm(() => show(target)); }
-        else show(null);
+        const useGraph = fb.graphOn !== false || !imgs.length;          // графік можна вимкнути галочкою в адмінці
+        const seq = useGraph ? [null, ...imgs] : imgs;                  // null = графік: графік, картинка, картинка …
+        const target = first ? seq[0] : seq[++pos % seq.length];
+        wait = target ? secOf(target) : graphMs();
+        if (first && fb.active) wait = Math.max(500, wait - 1500);        // 1,5 с вже пройшло на очікування налаштувань
+        const url = target ? target.url : null;
+        if (first || seq.length === 1) show(url); else storm(() => show(url));
       } catch (e) { console.error(e); }
       setTimeout(next, wait + 300);
     }
-    setTimeout(next, graphMs());                              // спершу показується графік
+    if (fb.active) stage.style.opacity = 0;                  // не показуємо графік, поки не прийшли налаштування
+    setTimeout(() => next(true), fb.active ? 1500 : 0);     // чекаємо кілька секунд, поки прийдуть налаштування
   })();
 </script>
 </body>
