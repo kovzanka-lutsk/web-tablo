@@ -106,6 +106,17 @@
   .step input{width:58px;text-align:center;font-weight:800;font-size:16px;padding:0}
   .step span{font-size:12px;font-weight:700;opacity:.7}
 
+  .sw{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .sw input{display:none}
+  .sw .knob{flex:none;width:46px;height:26px;border-radius:13px;background:#b7cdf0;position:relative;transition:.2s}
+  .sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+  .sw input:checked+.knob{background:var(--blue)}
+  .sw input:checked+.knob::after{left:23px}
+  .sw b{font-size:14px}
+  .tm{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:4px;font-size:11px;font-weight:700}
+  .tm input{width:100%;min-width:0;height:28px;padding:0 2px;text-align:center;font-size:13px;font-weight:800;border-radius:8px}
+  .tm span{opacity:.7}
+
   /* вхід */
   #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
   #login h1{margin:0 0 4px;font-size:18px}
@@ -150,10 +161,13 @@
     <section id="p-tv1" class="panel">
       <div class="site" data-page="tv1.html"></div>
       <div class="card">
-        <div class="time"><b>⏱ Час на слайд<small>скільки секунд показується кожна картинка</small></b>
-          <div class="step"><button data-step="-1" data-sec="tv1:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:sec">+</button></div></div>
-        <div class="time" style="margin:0"><b>⏱ Час графіка<small>скільки секунд показується графік</small></b>
+        <label class="sw"><input type="checkbox" id="graphOn" checked><span class="knob"></span><b>Показувати графік</b></label>
+        <div class="time" id="graphTime" style="margin:10px 0 0"><b>⏱ Час графіка<small>скільки секунд показується графік</small></b>
           <div class="step"><button data-step="-1" data-sec="tv1:secGraph">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:secGraph" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:secGraph">+</button></div></div>
+      </div>
+      <div class="card">
+        <div class="time" style="margin:0"><b>⏱ Час слайда за замовчуванням<small>діє, якщо в слайда немає свого часу (під плиткою)</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv1:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:sec">+</button></div></div>
       </div>
       <p class="note">Порядок: графік → слайди по черзі (у порядку нижче) → знову графік. Зберігається одразу.</p>
       <h2>Слайди по черзі</h2>
@@ -164,7 +178,7 @@
     <section id="p-tv2" class="panel">
       <div class="site" data-page="tv2.html"></div>
       <div class="card">
-        <div class="time" style="margin:0"><b>⏱ Час на слайд<small>скільки секунд показується кожна картинка</small></b>
+        <div class="time" style="margin:0"><b>⏱ Час слайда за замовчуванням<small>діє, якщо в слайда немає свого часу (під плиткою)</small></b>
           <div class="step"><button data-step="-1" data-sec="tv2:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv2:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv2:sec">+</button></div></div>
       </div>
       <p class="note">Спершу завжди показується картинка сьогоднішнього дня, далі — слайди зі списку по черзі. Зберігається одразу.</p>
@@ -336,7 +350,7 @@ const sdb = () => firebase.database();
 
 function listenSlides() {
   if (slidesBound) return; slidesBound = true;
-  sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {}, sec: m.sec, secGraph: m.secGraph }; migrateLegacy(m); renderSlides(); showSecs(); });
+  sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {}, sec: m.sec, secGraph: m.secGraph, graphOn: m.graphOn }; migrateLegacy(m); renderSlides(); showSecs(); });
   sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {}, sec: m.sec }; renderSlides(); showSecs(); });
 }
 function migrateLegacy(m) {      // старі картинки ТВ 1 (дні тижня та «постійна») стають звичайними слайдами списку
@@ -349,10 +363,14 @@ function migrateLegacy(m) {      // старі картинки ТВ 1 (дні �
   up["slideMeta/tv1/order"] = order;
   sdb().ref().update(up).catch(e => console.error(e));
 }
+function timeBox(tv, key, sec) {
+  const def = (tv === "tv1" ? meta1 : meta2).sec || 10;
+  return `<div class="tm">⏱<input type="number" inputmode="numeric" min="3" max="300" data-slsec="${tv}:${key}" value="${sec || ""}" placeholder="${def}"><span>с</span></div>`;
+}
 function tile(kind, key, m, cap, delTv) {
   return `<div class="tile${m ? " has" : ""}"><label class="pick"><div class="th">${m ? `<img src="${m.th}">` : "+"}<span class="cap">${cap}</span></div>
     <input type="file" accept="image/*" hidden data-up="${kind}" data-key="${key}"></label>
-    ${m ? `<button class="rm" data-sdel="${delTv}" data-key="${key}" aria-label="Видалити">✕</button>` : ""}</div>`;
+    ${m ? `<button class="rm" data-sdel="${delTv}" data-key="${key}" aria-label="Видалити">✕</button>${timeBox(delTv, key, m.sec)}` : ""}</div>`;
 }
 function renderSlides() {
   $("#tv1").innerHTML = listHtml("tv1", meta1);
@@ -362,10 +380,11 @@ function renderSlides() {
 function listHtml(tv, meta) {
   const last = meta.order.length - 1;
   return meta.order.map((id, i) => { const m = meta.items[id]; return `<div class="tile has">
-      <div class="th">${m ? `<img src="${m.th}">` : "…"}<span class="num">№ ${i + 1}</span></div>
-      <button class="rm" data-sdel="${tv}" data-key="${id}" aria-label="Видалити">✕</button>
-      ${i > 0 ? `<button class="mv l" data-smove="-1" data-tv="${tv}" data-key="${id}" aria-label="Раніше">←</button>` : ""}
-      ${i < last ? `<button class="mv r" data-smove="1" data-tv="${tv}" data-key="${id}" aria-label="Пізніше">→</button>` : ""}</div>`; }).join("")
+      <div class="th">${m ? `<img src="${m.th}">` : "…"}<span class="num">№ ${i + 1}</span>
+        <button class="rm" data-sdel="${tv}" data-key="${id}" aria-label="Видалити">✕</button>
+        ${i > 0 ? `<button class="mv l" data-smove="-1" data-tv="${tv}" data-key="${id}" aria-label="Раніше">←</button>` : ""}
+        ${i < last ? `<button class="mv r" data-smove="1" data-tv="${tv}" data-key="${id}" aria-label="Пізніше">→</button>` : ""}</div>
+      ${timeBox(tv, id, m && m.sec)}</div>`; }).join("")
     + `<div class="tile addtile"><label class="pick"><div class="th">+<span class="cap">Додати</span></div><input type="file" accept="image/*" multiple hidden data-up="${tv}"></label></div>`;
 }
 
@@ -436,6 +455,7 @@ document.addEventListener("click", async e => {
 
 /* ---------- час на слайд ---------- */
 function showSecs() {
+  const g = $("#graphOn"); if (g && document.activeElement !== g) { g.checked = meta1.graphOn !== false; $("#graphTime").style.opacity = g.checked ? 1 : .4; }
   document.querySelectorAll("[data-secin]").forEach(i => {
     if (document.activeElement === i) return;
     const [tv, f] = i.dataset.secin.split(":"), m = tv === "tv1" ? meta1 : meta2;
@@ -463,6 +483,21 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const i = e.target.closest("[data-secin]"); if (!i || i.value === "") return;
   const [tv, f] = i.dataset.secin.split(":"); i.value = saveSec(tv, f, i.value);
+});
+document.addEventListener("change", async e => {
+  const g = e.target.closest("#graphOn");
+  if (g) {
+    $("#graphTime").style.opacity = g.checked ? 1 : .4; meta1.graphOn = g.checked;
+    try { await sdb().ref("slideMeta/tv1/graphOn").set(g.checked); showMsg(g.checked ? "✓ Графік увімкнено" : "✓ Графік вимкнено"); }
+    catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+    return;
+  }
+  const i = e.target.closest("[data-slsec]"); if (!i) return;           // свій час для слайда
+  const [tv, key] = i.dataset.slsec.split(":");
+  let v = i.value === "" ? null : Math.max(3, Math.min(300, Math.round(+i.value) || 10));
+  if (v !== null) i.value = v;
+  try { await sdb().ref(`slideMeta/${tv}/items/${key}/sec`).set(v); showMsg(v ? `✓ Слайд: ${v} с` : "✓ Час слайда — за замовчуванням"); }
+  catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
 });
 function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
 </script>
