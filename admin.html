@@ -86,6 +86,7 @@
   #bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);
     backdrop-filter:blur(8px);border-top:1.5px solid var(--line);gap:8px}
   body.sched #bar{display:flex}
+  body[data-tab=info] #pngBtn{display:none}
   #bar .btn{flex:1}#bar .btn.s{flex:0 0 38%}
   #msg{position:fixed;left:12px;right:12px;bottom:76px;z-index:40;background:var(--navy);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;text-align:center;
     opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
@@ -117,6 +118,12 @@
   .tm input{width:100%;min-width:0;height:28px;padding:0 2px;text-align:center;font-size:13px;font-weight:800;border-radius:8px}
   .tm span{opacity:.7}
 
+  /* інфо */
+  textarea{width:100%;min-height:58px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:none;font:inherit;color:var(--navy);resize:vertical;margin-top:6px}
+  textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(28,82,214,.15)}
+  .badge{font-size:10px;font-weight:800;background:var(--ice);color:var(--blue);border-radius:8px;padding:2px 7px}
+  .ir1{display:flex;gap:6px;align-items:center}
+
   /* вхід */
   #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
   #login h1{margin:0 0 4px;font-size:18px}
@@ -145,6 +152,7 @@
       <button class="tab on" data-tab="sched">Графік</button>
       <button class="tab" data-tab="tv1">ТВ 1</button>
       <button class="tab" data-tab="tv2">ТВ 2</button>
+      <button class="tab" data-tab="info">Інфо</button>
     </div>
   </header>
 
@@ -187,6 +195,13 @@
       <h2>Слайди по черзі</h2>
       <div id="tv2" class="grid"></div>
     </section>
+
+    <!-- ІНФО -->
+    <section id="p-info" class="panel">
+      <div class="site" data-page="info.html"></div>
+      <p class="note">Уся інформація про ковзанку. Графік катання береться автоматично з вкладки «Графік» — тут його вводити не треба. Після змін натисніть «Зберегти».</p>
+      <div id="infoSecs"></div>
+    </section>
   </main>
 
   <div id="bar">
@@ -211,7 +226,7 @@ const openDays = new Set();
 function setTab(t) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
-  document.body.classList.toggle("sched", t === "sched");
+  document.body.classList.toggle("sched", t === "sched" || t === "info"); document.body.dataset.tab = t;
   try { sessionStorage.setItem("tab", t); } catch (e) {}
   scrollTo(0, 0);
 }
@@ -246,6 +261,7 @@ firebase.auth().onAuthStateChanged(async u => {
   if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
   ui();
   listenSlides();
+  loadInfo();
 });
 function doLogin() {
   firebase.auth().signInWithEmailAndPassword($("#em").value, $("#pw").value)
@@ -321,7 +337,7 @@ async function save() {
   } catch (e) { console.error(e); showMsg("Помилка: " + friendly(e)); }
   btn.disabled = false;
 }
-$("#saveBtn").addEventListener("click", save);
+$("#saveBtn").addEventListener("click", () => document.body.dataset.tab === "info" ? saveInfo() : save());
 
 async function exportPng() {
   const btn = $("#pngBtn");
@@ -499,6 +515,59 @@ document.addEventListener("change", async e => {
   try { await sdb().ref(`slideMeta/${tv}/items/${key}/sec`).set(v); showMsg(v ? `✓ Слайд: ${v} с` : "✓ Час слайда — за замовчуванням"); }
   catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
 });
+
+/* ---------------- Інфо про ковзанку ---------------- */
+// Зберігається в slideMeta/info (щоб не змінювати Rules у Firebase).
+const INFO = [
+  { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Послуга (напр. Вхід 1 година)", 1], ["price", "Ціна", 0, "100px"]] },
+  { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", fields: [["title", "Назва акції", 1], ["text", "Опис, умови, до якого числа", 2]] },
+  { key: "events", icon: "📅", title: "Майбутні події", add: "+ Додати подію", fields: [["date", "Дата", 0, "112px"], ["title", "Назва події", 1], ["text", "Опис", 2]] },
+  { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] }
+];
+let info = {}; const openInfo = new Set();
+function normInfo(v) { const o = v || {}; INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; }); return o; }
+async function loadInfo() {
+  try { info = normInfo((await sdb().ref("slideMeta/info").once("value")).val()); }
+  catch (e) { info = normInfo(null); showMsg("Не вдалося прочитати інфо: " + friendly(e)); }
+  renderInfo();
+}
+function renderInfo() {
+  $("#infoSecs").innerHTML = INFO.map(s => `
+    <details class="day" data-isec="${s.key}"${openInfo.has(s.key) ? " open" : ""}>
+      <summary><span class="dn" style="min-width:0">${s.icon} ${s.title}</span><span class="sm"></span><span class="badge" data-cnt="${s.key}">${info[s.key].length}</span></summary>
+      <div class="body">
+        ${info[s.key].map((row, ri) => { const inl = s.fields.filter(f => f[2] !== 2), ar = s.fields.filter(f => f[2] === 2);
+          const areas = ar.map(f => `<textarea data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}"${inl.length ? "" : ' style="margin-top:0;flex:1"'}>${esc(row[f[0]])}</textarea>`).join("");
+          const x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
+          return `<div class="it">` + (inl.length
+            ? `<div class="ir1">${inl.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" style="${f[3] ? "flex:none;width:" + f[3] : "flex:1"}">`).join("")}${x}</div>${areas}`
+            : `<div class="ir1" style="align-items:flex-start">${areas}${x}</div>`) + `</div>`; }).join("")}
+        <button class="add" data-iadd="${s.key}">${s.add}</button>
+      </div></details>`).join("");
+}
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.dataset || !d.dataset.isec || d.tagName !== "DETAILS") return;
+  d.open ? openInfo.add(d.dataset.isec) : openInfo.delete(d.dataset.isec);
+}, true);
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.dataset || !t.dataset.isec || t.dataset.ri === undefined) return;
+  info[t.dataset.isec][+t.dataset.ri][t.dataset.f] = t.value;
+});
+document.addEventListener("click", e => {
+  const add = e.target.closest("[data-iadd]"), del = e.target.closest("[data-idel]");
+  if (add) { info[add.dataset.iadd].push({}); openInfo.add(add.dataset.iadd); renderInfo(); }
+  else if (del) { info[del.dataset.idel].splice(+del.dataset.ri, 1); openInfo.add(del.dataset.idel); renderInfo(); }
+});
+async function saveInfo() {
+  const btn = $("#saveBtn"), out = {};
+  INFO.forEach(s => { out[s.key] = info[s.key].filter(r => s.fields.some(f => (r[f[0]] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if ((r[f[0]] || "").trim()) o[f[0]] = r[f[0]].trim(); }); return o; }); });
+  btn.disabled = true; showMsg("Збереження…");
+  try {
+    await Promise.race([sdb().ref("slideMeta/info").set(out), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
+    info = normInfo(JSON.parse(JSON.stringify(out))); renderInfo(); showMsg("✓ Інформацію збережено");
+  } catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+  btn.disabled = false;
+}
 function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
 </script>
 </body>
