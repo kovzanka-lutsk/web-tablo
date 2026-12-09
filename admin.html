@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a2f8f">
-<title>Графік — редактор</title>
+<title>ICE ARENA — редактор</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
   :root{--navy:#0a1e5a;--blue:#1c52d6;--ice:#e8f3ff;--line:#c9e0ff;--red:#e24b4b}
@@ -134,7 +134,7 @@
 <body>
 
 <div id="login" class="card" style="display:none">
-  <h1>❄ Масове катання</h1>
+  <h1>❄ ICE ARENA</h1>
   <small style="opacity:.65">Вхід до редактора</small>
   <input id="em" type="email" placeholder="Email" autocomplete="username">
   <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
@@ -146,20 +146,20 @@
   <header>
     <div class="brand">
       <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M24 3v42M5.8 13.5l36.4 21M5.8 34.5l36.4-21"/><path d="M24 10l-5-5M24 10l5-5M24 38l-5 5M24 38l5 5"/></svg>
-      Масове катання <small>редактор</small>
+      ICE ARENA <small>редактор</small>
     </div>
     <div class="tabs">
       <button class="tab on" data-tab="sched">Графік</button>
       <button class="tab" data-tab="tv1">ТВ 1</button>
       <button class="tab" data-tab="tv2">ТВ 2</button>
-      <button class="tab" data-tab="info">Інфо</button>
+      <button class="tab" data-tab="info">Сайт</button>
     </div>
   </header>
 
   <main>
     <!-- ГРАФІК -->
     <section id="p-sched" class="panel on">
-      <div class="site" data-page="index.html"></div>
+      <div class="site" data-page="graph.html"></div>
       <div class="card range"><b>📅 Дати</b><input id="range" placeholder="30.11 - 06.12"></div>
       <div id="days"></div>
       <button class="reset" onclick="resetDemo()">Скинути до прикладу</button>
@@ -198,8 +198,8 @@
 
     <!-- ІНФО -->
     <section id="p-info" class="panel">
-      <div class="site" data-page="info.html"></div>
-      <p class="note">Уся інформація про ковзанку. Графік катання береться автоматично з вкладки «Графік» — тут його вводити не треба. Після змін натисніть «Зберегти».</p>
+      <div class="site" data-page="index.html"></div>
+      <p class="note">Вміст сайту ICE ARENA. Графік катання береться автоматично з вкладки «Графік». Тексти попереджень — готові приклади, перевірте й виправте під себе. Після змін натисніть «Зберегти».</p>
       <div id="infoSecs"></div>
     </section>
   </main>
@@ -519,13 +519,22 @@ document.addEventListener("change", async e => {
 /* ---------------- Інфо про ковзанку ---------------- */
 // Зберігається в slideMeta/info (щоб не змінювати Rules у Firebase).
 const INFO = [
-  { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Послуга (напр. Вхід 1 година)", 1], ["price", "Ціна", 0, "100px"]] },
+  { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Категорія / послуга (напр. Дорослий)", 1], ["wk", "Будні, грн", 3], ["we", "Вихідні та святкові, грн", 3]] },
+  { key: "warnPrices", icon: "⚠️", title: "Попередження про ціни", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
+  { key: "warnSched", icon: "⚠️", title: "Попередження про графік", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", fields: [["title", "Назва акції", 1], ["text", "Опис, умови, до якого числа", 2]] },
   { key: "events", icon: "📅", title: "Майбутні події", add: "+ Додати подію", fields: [["date", "Дата", 0, "112px"], ["title", "Назва події", 1], ["text", "Опис", 2]] },
-  { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] }
+  { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] },
+  { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", fields: [["label", "Що (Адреса…)", 0, "124px"], ["text", "Адреса, телефон, Instagram, email…", 1]] }
 ];
 let info = {}; const openInfo = new Set();
-function normInfo(v) { const o = v || {}; INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; }); return o; }
+function normInfo(v) {
+  const o = v || {};
+  INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; });
+  o.prices.forEach(r => { if (r.price && !r.wk) r.wk = r.price; delete r.price; });          // старий формат цін
+  if (!o.warnInit) ["warnSched", "warnPrices"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
+  return o;
+}
 async function loadInfo() {
   try { info = normInfo((await sdb().ref("slideMeta/info").once("value")).val()); }
   catch (e) { info = normInfo(null); showMsg("Не вдалося прочитати інфо: " + friendly(e)); }
@@ -536,11 +545,12 @@ function renderInfo() {
     <details class="day" data-isec="${s.key}"${openInfo.has(s.key) ? " open" : ""}>
       <summary><span class="dn" style="min-width:0">${s.icon} ${s.title}</span><span class="sm"></span><span class="badge" data-cnt="${s.key}">${info[s.key].length}</span></summary>
       <div class="body">
-        ${info[s.key].map((row, ri) => { const inl = s.fields.filter(f => f[2] !== 2), ar = s.fields.filter(f => f[2] === 2);
+        ${info[s.key].map((row, ri) => { const inl = s.fields.filter(f => f[2] !== 2 && f[2] !== 3), ar = s.fields.filter(f => f[2] === 2), r2 = s.fields.filter(f => f[2] === 3);
+          const half = r2.length ? `<div class="r2">${r2.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" inputmode="decimal">`).join("")}</div>` : "";
           const areas = ar.map(f => `<textarea data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}"${inl.length ? "" : ' style="margin-top:0;flex:1"'}>${esc(row[f[0]])}</textarea>`).join("");
           const x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
           return `<div class="it">` + (inl.length
-            ? `<div class="ir1">${inl.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" style="${f[3] ? "flex:none;width:" + f[3] : "flex:1"}">`).join("")}${x}</div>${areas}`
+            ? `<div class="ir1">${inl.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" style="${f[3] ? "flex:none;width:" + f[3] : "flex:1"}">`).join("")}${x}</div>${half}${areas}`
             : `<div class="ir1" style="align-items:flex-start">${areas}${x}</div>`) + `</div>`; }).join("")}
         <button class="add" data-iadd="${s.key}">${s.add}</button>
       </div></details>`).join("");
@@ -561,6 +571,7 @@ document.addEventListener("click", e => {
 async function saveInfo() {
   const btn = $("#saveBtn"), out = {};
   INFO.forEach(s => { out[s.key] = info[s.key].filter(r => s.fields.some(f => (r[f[0]] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if ((r[f[0]] || "").trim()) o[f[0]] = r[f[0]].trim(); }); return o; }); });
+  out.warnInit = true;
   btn.disabled = true; showMsg("Збереження…");
   try {
     await Promise.race([sdb().ref("slideMeta/info").set(out), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
