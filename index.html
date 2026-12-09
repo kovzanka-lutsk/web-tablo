@@ -6,9 +6,10 @@
 <title>ICE ARENA — льодова арена: безлімітне катання, графік, ціни</title>
 <meta name="description" content="ICE ARENA — льодова арена. Безлімітне катання, графік масового катання, ціни на будні та вихідні, акції та події.">
 <meta property="og:title" content="ICE ARENA — льодова арена">
+<meta property="og:image" content="ice-logo.png">
 <meta property="og:description" content="Безлімітне катання, графік, ціни, акції та події.">
 <meta name="theme-color" content="#031a52">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
   :root{--navy:#0a1e5a;--blue:#1c52d6;--line:#c9e0ff;--card:#f4faff}
@@ -20,7 +21,8 @@
   /* меню */
   nav{position:sticky;top:0;z-index:50;background:rgba(3,26,82,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(160,205,255,.25)}
   .nv{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px}
-  .logo{font-weight:900;color:#fff;letter-spacing:1.5px;font-size:15px;white-space:nowrap;margin-right:8px;text-shadow:0 0 12px #6cc6ff;text-decoration:none}
+  .logo{display:flex;align-items:center;margin-right:8px;flex:none}
+  .logo img{height:38px;width:auto;display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(120,200,255,.6))}
   .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
   .links::-webkit-scrollbar{display:none}
   .links a{color:#dcecff;text-decoration:none;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;white-space:nowrap}
@@ -29,9 +31,8 @@
   /* шапка-герой */
   .hero{position:relative;min-height:min(86vh,720px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 16px 90px;
     background:linear-gradient(180deg,rgba(3,26,82,.1),#031a52 98%),url(bg.png) center/cover no-repeat,#0a2f8f;color:#fff}
-  .hero h1{font-size:clamp(46px,12vw,128px);font-weight:900;line-height:1;letter-spacing:3px;
-    background:linear-gradient(#fff 8%,#b8e6ff 48%,#4a9cf0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 0 1.5px #0a3f9a) drop-shadow(0 0 1.5px #0a3f9a) drop-shadow(0 0 22px rgba(102,196,255,.85)) drop-shadow(0 8px 6px #031a52)}
+  .hero h1{line-height:0}
+  .hero h1 img{width:min(560px,80vw);height:auto;display:block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 26px rgba(102,196,255,.9)) drop-shadow(0 10px 8px rgba(3,26,82,.8))}
   .hero .sub{font-size:clamp(14px,2.6vw,22px);font-weight:700;margin-top:12px;letter-spacing:.5px;text-shadow:0 2px 10px #031a52}
   .badge{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:11px 22px;border-radius:999px;font-weight:900;font-size:clamp(14px,2.4vw,19px);
     background:linear-gradient(#f4fbff,#bfe2ff);color:var(--navy);border:3px solid #a9d6ff;box-shadow:0 0 28px #5db4ff}
@@ -95,17 +96,17 @@
 </style>
 </head>
 <body>
-<nav><div class="nv"><a class="logo" href="#top">❄ ICE ARENA</a><div class="links" id="links"></div></div></nav>
+<nav><div class="nv"><a class="logo" href="#top" aria-label="ICE ARENA"><img src="ice-logo.png" alt="ICE ARENA"></a><div class="links" id="links"></div></div></nav>
 
 <header class="hero" id="top">
-  <h1>ICE ARENA</h1>
-  <div class="sub">Льодова арена</div>
+  <h1><img src="ice-logo.png" alt="ICE ARENA"></h1>
+  <div class="sub" style="margin-top:18px">Льодова арена</div>
   <div class="badge">❄ Безлімітне катання</div>
   <div class="cta"><a class="p" href="#schedule">Графік катання</a><a href="#prices">Ціни</a></div>
 </header>
 
 <main id="out"><noscript><section>Для перегляду сайту увімкніть JavaScript.</section></noscript></main>
-<footer>© <span id="yr"></span> ICE ARENA</footer>
+<footer><img src="ice-logo.png" alt="ICE ARENA" style="height:46px;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.5))">© <span id="yr"></span> ICE ARENA</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
