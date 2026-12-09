@@ -200,7 +200,7 @@
     <!-- ІНФО -->
     <section id="p-info" class="panel">
       <div class="site" data-page="index.html"></div>
-      <p class="note">Вміст сайту ICE ARENA. Графік катання береться автоматично з вкладки «Графік». Тексти попереджень — готові приклади, перевірте й виправте під себе. Після змін натисніть «Зберегти».</p>
+      <p class="note">Вміст сайту ICE ARENA. Графік катання береться автоматично з вкладки «Графік». Тексти про безлімітне катання та попередження — готові приклади, перевірте й виправте під себе. Після змін натисніть «Зберегти».</p>
       <div id="infoSecs"></div>
     </section>
   </main>
@@ -521,6 +521,7 @@ document.addEventListener("change", async e => {
 // Зберігається в slideMeta/info (щоб не змінювати Rules у Firebase).
 const INFO = [
   { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Категорія / послуга (напр. Дорослий)", 1], ["wk", "Будні, грн", 3], ["we", "Вихідні та святкові, грн", 3]] },
+  { key: "unlimited", icon: "♾", title: "Що таке безлімітне катання", add: "+ Додати пункт", fields: [["text", "Пункт (як працює безліміт)", 2]] },
   { key: "warnPrices", icon: "⚠️", title: "Попередження про ціни", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "warnSched", icon: "⚠️", title: "Попередження про графік", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", fields: [["title", "Назва акції", 1], ["text", "Опис, умови, до якого числа", 2]] },
@@ -533,7 +534,7 @@ function normInfo(v) {
   const o = v || {};
   INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; });
   o.prices.forEach(r => { if (r.price && !r.wk) r.wk = r.price; delete r.price; });          // старий формат цін
-  if (!o.warnInit) ["warnSched", "warnPrices"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
+  if (!o.warnInit) ["warnSched", "warnPrices", "unlimited"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
   return o;
 }
 async function loadInfo() {
