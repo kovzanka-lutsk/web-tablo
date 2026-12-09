@@ -10,38 +10,46 @@
 <meta property="og:description" content="Графік катання, ціни, акції та події.">
 <meta name="theme-color" content="#031a52">
 <link rel="icon" type="image/png" href="favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900&display=swap&subset=cyrillic" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
   :root{--navy:#0a1e5a;--blue:#1c52d6;--line:#c9e0ff;--card:#f4faff}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth;scroll-padding-top:64px}
+  html{scroll-behavior:smooth;scroll-padding-top:84px}
   body{font-family:Montserrat,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--navy);background:#031a52;overflow-x:hidden}
   a{color:var(--blue)}
+  button{font:inherit;color:inherit;border:0;cursor:pointer}
 
-  /* меню */
-  nav{position:sticky;top:0;z-index:50;background:rgba(3,26,82,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(160,205,255,.25)}
-  .nv{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px}
-  .logo{display:flex;align-items:center;margin-right:8px;flex:none}
-  .logo img{height:38px;width:auto;display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px rgba(120,200,255,.6))}
-  .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
-  .links::-webkit-scrollbar{display:none}
-  .links a{color:#dcecff;text-decoration:none;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;white-space:nowrap}
-  .links a:hover{background:rgba(255,255,255,.14)}
+  /* меню: прозоре, видно лише написи; логотип по центру */
+  nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .25s,backdrop-filter .25s,box-shadow .25s}
+  nav.solid{background:rgba(3,26,82,.88);backdrop-filter:blur(10px);box-shadow:0 2px 14px rgba(0,0,0,.35)}
+  .nv{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:8px 12px}
+  .side{display:flex;gap:2px;flex-wrap:wrap}
+  .side.l{justify-content:flex-end}.side.r{justify-content:flex-start}
+  .side a{color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px;white-space:nowrap;text-shadow:0 1px 8px rgba(3,26,82,.95),0 0 3px rgba(3,26,82,.9)}
+  .side a:hover{background:rgba(255,255,255,.16)}
+  .logo{display:flex;align-items:center;justify-content:center}
+  .logo img{height:50px;width:auto;display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.7))}
+  @media(max-width:720px){
+    .nv{grid-template-columns:1fr 1fr;row-gap:2px}
+    .logo{grid-column:1/-1;grid-row:1}
+    .side{grid-row:2}
+    .side a{font-size:13px;padding:6px 9px}
+  }
 
   /* шапка-герой */
-  .hero{position:relative;min-height:min(86vh,720px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 16px 90px;
+  .hero{position:relative;min-height:min(86vh,740px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:110px 16px 100px;
     background:linear-gradient(180deg,rgba(3,26,82,.1),#031a52 98%),url(bg.png) center/cover no-repeat,#0a2f8f;color:#fff}
   .hero h1{line-height:0}
   .hero h1 img{width:min(560px,80vw);height:auto;display:block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 26px rgba(102,196,255,.9)) drop-shadow(0 10px 8px rgba(3,26,82,.8))}
-  .hero .sub{font-size:clamp(14px,2.6vw,22px);font-weight:700;margin-top:12px;letter-spacing:.5px;text-shadow:0 2px 10px #031a52}
-  .cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px}
-  .cta a{padding:12px 22px;border-radius:14px;font-weight:800;font-size:14px;text-decoration:none;color:#fff;background:rgba(255,255,255,.14);border:1.5px solid rgba(190,225,255,.6)}
-  .cta a.p{background:linear-gradient(#2a68e6,#1745b8);border-color:#6fa4ff;box-shadow:0 4px 16px rgba(28,82,214,.55)}
+  .hero .sub{font-size:clamp(14px,2.6vw,22px);font-weight:700;margin-top:18px;letter-spacing:.5px;text-shadow:0 2px 10px #031a52}
 
   main{max-width:1100px;margin:-40px auto 0;padding:0 12px 20px;position:relative;z-index:2}
   section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
   h2{font-size:clamp(18px,3.4vw,26px);font-weight:900;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   h2 .tag{margin-left:auto;font-size:12px;font-weight:800;color:var(--blue);background:#e3efff;border-radius:999px;padding:5px 12px}
+  h2 .tag+.editbtn{margin-left:0}
+  .editbtn{display:none;margin-left:auto;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(#2a68e6,#1745b8);border-radius:999px;padding:6px 14px}
+  body.authed .editbtn{display:inline-block}
 
   /* графік: картки днів */
   .days{display:grid;grid-template-columns:1fr;gap:10px}
@@ -61,7 +69,7 @@
   .dc .nt{font-size:12.5px;font-weight:700;color:var(--blue);line-height:1.35}
   .dc .ev{align-self:flex-start;font-size:10.5px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:3px 9px}
 
-  /* ціни: картки */
+  /* ціни */
   .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
   .pcard{border-radius:18px;background:#fff;border:1.5px solid var(--line);padding:14px 14px 12px;box-shadow:0 3px 12px rgba(28,82,214,.08)}
   .pcard .pn{font-weight:900;font-size:16px;margin-bottom:10px}
@@ -69,13 +77,13 @@
   .pcols.one{grid-template-columns:1fr}
   .pcol{border-radius:13px;padding:9px 10px 10px;background:#eef5ff;border:1.5px solid #cfe2fd;text-align:center}
   .pcol.we{background:linear-gradient(145deg,#dbeaff,#c4dcff);border-color:#9cc7ff}
-  .pcol small{display:block;font-size:10.5px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;line-height:1.25;min-height:26px;display:flex;align-items:center;justify-content:center}
+  .pcol small{font-size:10.5px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;line-height:1.25;min-height:26px;display:flex;align-items:center;justify-content:center}
   .pcol b{display:block;font-size:26px;font-weight:900;line-height:1.15;margin-top:2px}
   .pcol b em{font-style:normal;font-size:13px;font-weight:800;opacity:.7;margin-left:3px}
-
-  /* безлімітне катання */
-  .unl{margin-top:14px;border-radius:16px;background:linear-gradient(135deg,#e6f1ff,#d6e8ff);border:1.5px solid #9cc7ff;border-left:6px solid var(--blue);padding:13px 16px}
-  .unl h3{font-size:15px;font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .free{margin-top:12px;display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 16px;font-weight:900;font-size:16px;color:#064d2b;background:linear-gradient(135deg,#d9f8e6,#bff0d4);border:1.5px solid #7fd6a3}
+  .free span{font-size:26px}
+  .unl{margin-top:12px;border-radius:16px;background:linear-gradient(135deg,#e6f1ff,#d6e8ff);border:1.5px solid #9cc7ff;border-left:6px solid var(--blue);padding:13px 16px}
+  .unl h3{font-size:15px;font-weight:900;margin-bottom:6px}
   .unl ul{list-style:none}
   .unl li{font-size:14px;font-weight:600;line-height:1.5;padding:3px 0 3px 18px;position:relative}
   .unl li::before{content:"•";position:absolute;left:4px;color:var(--blue);font-weight:900}
@@ -101,45 +109,159 @@
   ol li{font-size:14.5px;font-weight:600;line-height:1.55;padding:5px 0 5px 4px;break-inside:avoid;white-space:pre-line}
   ol li::marker{font-weight:900;color:var(--blue)}
 
-  /* контакти */
-  .ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
-  .ct div{background:#eaf3ff;border-radius:14px;padding:12px 14px;border:1.5px solid #b5d3fb}
-  .ct small{display:block;font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
-  .ct span{font-weight:700;font-size:15px;line-height:1.45;word-break:break-word}
+  /* контакти + карта */
+  .ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+  .ci{display:flex;align-items:center;gap:12px;background:#eaf3ff;border-radius:16px;padding:12px 14px;border:1.5px solid #b5d3fb;text-decoration:none;color:var(--navy)}
+  a.ci{transition:transform .15s,box-shadow .15s,border-color .15s}
+  a.ci:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(28,82,214,.2);border-color:var(--blue)}
+  .ci .ico{flex:none;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;background:linear-gradient(#2a68e6,#1745b8);color:#fff}
+  .ci .tx{flex:1;min-width:0}
+  .ci small{display:block;font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+  .ci b{display:block;font-weight:800;font-size:15px;line-height:1.35;word-break:break-word}
+  .ci .go{flex:none;font-size:22px;color:var(--blue);font-weight:900}
+  .ci.ig .ico{background:linear-gradient(45deg,#f9a03c,#e1306c 55%,#833ab4)}
+  .ci.tg .ico{background:linear-gradient(#37aee2,#1e96c8)}
+  .ci.fb .ico{background:linear-gradient(#3b79e0,#1a56b8)}
+  .ci.tt .ico{background:linear-gradient(#222,#000)}
+  .ci.ph .ico{background:linear-gradient(#2fbf6b,#1a9a4f)}
+  .ci.mp .ico{background:linear-gradient(#ea5a4a,#c93a2b)}
+  .map{margin-top:14px;border-radius:18px;overflow:hidden;border:2px solid #9cc7ff;background:#dbe9ff}
+  .map iframe{display:block;width:100%;height:340px;border:0}
+  .mb{display:flex;gap:8px;flex-wrap:wrap;padding:10px;background:#eaf3ff}
+  .mb a{flex:1;min-width:160px;text-align:center;padding:11px 14px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
+  .mb a.p{background:linear-gradient(#2a68e6,#1745b8);color:#fff;border-color:#6fa4ff}
 
-  footer{text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:18px 12px 34px}
+  /* примітка про розвиток сайту */
+  .dev{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 16px;margin-bottom:16px;background:rgba(244,250,255,.1);border:1.5px dashed rgba(160,205,255,.6);color:#dcecff}
+  .dev span{font-size:22px}
+  .dev p{font-size:13.5px;font-weight:600;line-height:1.55}
+  footer{text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:8px 12px 34px}
+  footer button{background:none;color:#7fa3da;font-size:11px;font-weight:600;margin-top:10px;text-decoration:underline;opacity:.8}
+
+  /* вікна: вхід і редактор графіка */
+  .modal{position:fixed;inset:0;z-index:100;background:rgba(3,15,50,.78);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 10px}
+  .modal.on{display:flex}
+  .mc{width:100%;max-width:640px;background:#f3f9ff;border-radius:20px;border:2px solid #9cc7ff;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+  .mh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(135deg,#0a2f8f,#1b5fd6);color:#fff;font-weight:900;font-size:16px}
+  .mh button{background:rgba(255,255,255,.18);color:#fff;width:34px;height:34px;border-radius:10px;font-size:16px;font-weight:900}
+  .mb2{padding:12px}
+  .mf{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 12px;background:rgba(255,255,255,.96);border-top:1.5px solid var(--line)}
+  .bt{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;font-weight:800;padding:0 14px;flex:1}
+  .bt.p{background:linear-gradient(#2a68e6,#1745b8);color:#fff;box-shadow:0 3px 10px rgba(28,82,214,.4)}
+  .bt.s{background:#fff;color:var(--blue);border:1.5px solid #9cc7ff;flex:0 0 38%}
+  .bt:disabled{opacity:.55}
+  .mc input,.mc select{width:100%;height:38px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:none;font:inherit;color:var(--navy);margin-top:8px}
+  .mc input:focus,.mc select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(28,82,214,.15)}
+  .mc .lab{margin:0}
+  .rg{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+  .rg b{font-size:12px;white-space:nowrap;opacity:.7}.rg input{margin:0;font-weight:800;font-size:16px;text-align:center}
+  details.ed{background:#fff;border:1.5px solid var(--line);border-radius:14px;margin-bottom:6px;overflow:hidden}
+  details.ed[open]{border-color:#7fb0f5}
+  details.ed summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+  details.ed summary::-webkit-details-marker{display:none}
+  details.ed summary .dn{font-weight:900;font-size:13px;min-width:92px}
+  details.ed summary .sm{flex:1;font-size:12px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  details.ed summary::after{content:"›";font-size:20px;opacity:.5;transition:transform .2s}
+  details.ed[open] summary::after{transform:rotate(90deg)}
+  details.ed summary .evb{font-size:10px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:2px 6px}
+  .eb{padding:0 10px 10px;border-top:1px dashed var(--line)}
+  .it{background:#e8f3ff;border-radius:10px;padding:6px;margin-top:6px}
+  .r1{display:flex;gap:6px;align-items:center}.r1 select,.r1 input{margin-top:0}
+  .r2{display:flex;gap:6px;margin-top:6px}.r2 input{margin-top:0}.r2 .lab{flex:0 0 38%}
+  .it[data-kind=time] .lab,.it[data-kind=note] .lab{display:none}
+  .chip{flex:none;display:flex;align-items:center;gap:4px;height:38px;padding:0 9px;background:#fff;border:1.5px solid var(--line);border-radius:10px;font-weight:800;font-size:12px;white-space:nowrap}
+  .chip input{margin:0;width:16px;height:16px}
+  .ic{flex:none;width:38px;height:38px;border-radius:10px;background:#ffe3e3;color:#e24b4b;font-weight:900}
+  .add{margin-top:8px;width:100%;height:36px;border-radius:10px;background:#fff;border:1.5px dashed #7fb0f5;color:var(--blue);font-weight:800}
+  #toast{position:fixed;left:12px;right:12px;bottom:18px;z-index:200;max-width:520px;margin:0 auto;background:#0a1e5a;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+  #toast.show{opacity:1}
 </style>
 </head>
 <body>
-<nav><div class="nv"><a class="logo" href="#top" aria-label="ICE ARENA"><img src="ice-logo.png" alt="ICE ARENA"></a><div class="links" id="links"></div></div></nav>
+<nav id="nav"><div class="nv"><div class="side l" id="linksL"></div><a class="logo" href="#top" aria-label="ICE ARENA"><img src="ice-logo.png" alt="ICE ARENA"></a><div class="side r" id="linksR"></div></div></nav>
 
 <header class="hero" id="top">
   <h1><img src="ice-logo.png" alt="ICE ARENA"></h1>
-  <div class="sub" style="margin-top:18px">Льодова арена</div>
-  <div class="cta"><a class="p" href="#schedule">Графік катання</a><a href="#prices">Ціни</a></div>
+  <div class="sub">Льодова арена</div>
 </header>
 
-<main id="out"><noscript><section>Для перегляду сайту увімкніть JavaScript.</section></noscript></main>
-<footer><img src="ice-logo.png" alt="ICE ARENA" style="height:46px;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.5))">© <span id="yr"></span> ICE ARENA</footer>
+<main>
+  <div id="out"><noscript><section>Для перегляду сайту увімкніть JavaScript.</section></noscript></div>
+  <div class="dev"><span>🚧</span><p>Сайт веде активне оновлення інформації, а також триває подальша розробка самого сайту — найближчим часом з’являтимуться нові розділи та можливості.</p></div>
+</main>
+<footer><img src="ice-logo.png" alt="ICE ARENA" style="height:46px;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.5))">© <span id="yr"></span> ICE ARENA<br><button id="staff" type="button">Вхід для персоналу</button></footer>
+
+<!-- вхід -->
+<div class="modal" id="lg"><div class="mc" style="max-width:360px;margin-top:12vh">
+  <div class="mh"><span>Вхід для персоналу</span><button type="button" data-close="lg">✕</button></div>
+  <div class="mb2"><input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
+    <button class="bt p" id="doLogin" type="button" style="width:100%;margin-top:10px">Увійти</button><div id="lerr" style="margin-top:8px;font-size:12px;color:#c0392b"></div></div>
+</div></div>
+
+<!-- редактор графіка -->
+<div class="modal" id="ed"><div class="mc">
+  <div class="mh"><span>✎ Редагування графіка</span><button type="button" data-close="ed">✕</button></div>
+  <div class="mb2">
+    <div class="rg"><b>📅 Дати</b><input id="edRange" placeholder="07.12 - 13.12"></div>
+    <div id="edDays"></div>
+    <button type="button" id="edReset" style="display:block;margin:12px auto 0;background:none;font-size:12px;opacity:.55;text-decoration:underline">Скинути до стандартного графіка</button>
+  </div>
+  <div class="mf"><button class="bt s" id="edPng" type="button">⬇ PNG</button><button class="bt p" id="edSave" type="button">✓ Зберегти</button><button class="bt s" id="edLogout" type="button" style="flex:0 0 22%">Вийти</button></div>
+</div></div>
+<div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
   document.getElementById("yr").textContent = new Date().getFullYear();
+  const $ = s => document.querySelector(s);
   let sched = DEFAULT_DATA, info = {};
   const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
-  const money = v => { v = String(v || "").trim(); return /^\d+([.,]\d+)?$/.test(v) ? v + " грн" : v; };
 
-  function linkify(label, text) {
-    const t = esc(text), l = String(label || "").toLowerCase();
-    if (/^https?:\/\//i.test(text)) return `<a href="${esc(text)}" target="_blank" rel="noopener">${t.replace(/^https?:\/\/(www\.)?/i, "")}</a>`;
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return `<a href="mailto:${t}">${t}</a>`;
-    if (/^\+?[\d\s()\-]{9,}$/.test(text)) return `<a href="tel:${esc(text.replace(/[^\d+]/g, ""))}">${t}</a>`;
-    if (/^@[\w.]+$/.test(text) && /insta/.test(l)) return `<a href="https://instagram.com/${esc(text.slice(1))}" target="_blank" rel="noopener">${t}</a>`;
-    return t;
+  /* ---------- контакти: посилання, дзвінок, карта ---------- */
+  const enc = encodeURIComponent;
+  function contact(r) {
+    const label = String(r.label || ""), l = label.toLowerCase(), v = String(r.text || "").trim();
+    const hasUrl = /^https?:\/\//i.test(v), host = hasUrl ? (v.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1].toLowerCase() : "";
+    const handle = v.replace(/^@/, "");
+    const o = { icon: "ℹ️", cls: "", href: "", text: v, label };
+    if (/адрес|address|де нас|місцезн/.test(l)) { Object.assign(o, { icon: "📍", cls: "mp", href: `https://www.google.com/maps/search/?api=1&query=${enc(v)}`, addr: true }); }
+    else if (/^\+?[\d\s()\-]{9,}$/.test(v)) { Object.assign(o, { icon: "📞", cls: "ph", href: "tel:" + v.replace(/[^\d+]/g, "") }); }
+    else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { Object.assign(o, { icon: "✉️", href: "mailto:" + v }); }
+    else if (hasUrl) {
+      o.href = v; o.text = v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+      if (/instagram\.com/.test(host)) Object.assign(o, { icon: "📷", cls: "ig" });
+      else if (/(^|\.)t\.me$|telegram/.test(host)) Object.assign(o, { icon: "✈️", cls: "tg" });
+      else if (/facebook\.com|fb\.com|fb\.me/.test(host)) Object.assign(o, { icon: "👍", cls: "fb" });
+      else if (/tiktok\.com/.test(host)) Object.assign(o, { icon: "🎵", cls: "tt" });
+      else if (/youtube\.com|youtu\.be/.test(host)) Object.assign(o, { icon: "▶️", cls: "tt" });
+      else if (/google\.[a-z.]+\/maps|goo\.gl\/maps|maps\.app\.goo\.gl|maps\.apple/.test(v)) Object.assign(o, { icon: "📍", cls: "mp", map: true });
+      else o.icon = "🔗";
+    }
+    else if (/^@?[\w.]{2,}$/.test(v) && /insta|інста/.test(l)) Object.assign(o, { icon: "📷", cls: "ig", href: `https://instagram.com/${enc(handle)}`, text: "@" + handle });
+    else if (/^@?[\w.]{2,}$/.test(v) && /telegram|телеграм/.test(l)) Object.assign(o, { icon: "✈️", cls: "tg", href: `https://t.me/${enc(handle)}`, text: "@" + handle });
+    else if (/^@?[\w.]{2,}$/.test(v) && /tiktok|тікток|тіктік/.test(l)) Object.assign(o, { icon: "🎵", cls: "tt", href: `https://www.tiktok.com/@${enc(handle)}`, text: "@" + handle });
+    else if (/facebook|фейсбук/.test(l) && /^[\w.]{3,}$/.test(v)) Object.assign(o, { icon: "👍", cls: "fb", href: `https://facebook.com/${enc(v)}` });
+    else if (/viber|вайбер/.test(l) && /^\+?[\d\s()\-]{9,}$/.test(v)) Object.assign(o, { icon: "💬", cls: "ph", href: "viber://chat?number=" + enc(v.replace(/[^\d+]/g, "")) });
+    else if (/годин|графік|час роботи|режим/.test(l)) o.icon = "🕒";
+    return o;
   }
+  function contactsHtml(rows) {
+    const cs = rows.map(contact);
+    const addr = cs.find(c => c.addr), mapLink = (cs.find(c => c.map) || {}).href;
+    let h = `<div class="ct">${cs.map(c => {
+      const inner = `<span class="ico">${c.icon}</span><span class="tx">${c.label ? `<small>${esc(c.label)}</small>` : ""}<b>${esc(c.text)}</b></span>${c.href ? '<span class="go">›</span>' : ""}`;
+      return c.href ? `<a class="ci ${c.cls}" href="${esc(c.href)}"${/^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div class="ci ${c.cls}">${inner}</div>`;
+    }).join("")}</div>`;
+    if (addr) h += `<div class="map"><iframe title="Мітка на карті" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${enc(addr.text)}&output=embed&hl=uk"></iframe>
+      <div class="mb"><a class="p" href="${esc(mapLink || addr.href)}" target="_blank" rel="noopener">📍 Відкрити на карті</a><a href="https://www.google.com/maps/dir/?api=1&destination=${enc(addr.text)}" target="_blank" rel="noopener">🧭 Прокласти маршрут</a></div></div>`;
+    return h;
+  }
+
+  /* ---------- графік і ціни ---------- */
   const dash = t => String(t).replace(/\s*-\s*/g, " – ");
   function dayHtml(d, isToday) {
     const chips = [], notes = [];
@@ -157,20 +279,20 @@
     const col = (cls, lab, v) => `<div class="pcol${cls}"><small>${lab}</small><b>${priceVal(v)}</b></div>`;
     return `<div class="pcard"><div class="pn">${esc(r.name)}</div><div class="pcols${both ? "" : " one"}">${wk ? col("", "Будні", wk) : ""}${we ? col(" we", "Вихідні та святкові", we) : ""}</div></div>`;
   }
+  const freeBox = items => items.map(r => `<div class="free"><span>🎈</span><div>${esc(r.text)}</div></div>`).join("");
   const unlBox = items => items.length ? `<div class="unl"><h3>♾ Безлімітне катання</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
   const warnBox = (title, items) => items.length ? `<div class="warn"><h3>⚠️ ${title}</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
 
   function render() {
     const secs = [];
     const days = sched.days || [], ti = days.length === 7 ? (new Date().getDay() + 6) % 7 : -1;
-    const ws = info.warnInit ? arr(info.warnSched) : INFO_DEFAULTS.warnSched, wp = info.warnInit ? arr(info.warnPrices) : INFO_DEFAULTS.warnPrices;
-    secs.push(["schedule", "Графік", `<section id="schedule"><h2>🕒 Графік катання <span class="tag">${esc(sched.range || "")}</span></h2><div class="days">${days.map((d, i) => dayHtml(d, i === ti)).join("")}</div>${warnBox("Зверніть увагу", ws.filter(r => r.text))}</section>`]);
+    const d = k => info.warnInit ? arr(info[k]) : (INFO_DEFAULTS[k] || []);
+    secs.push(["schedule", "Графік", `<section id="schedule"><h2>🕒 Графік катання <span class="tag">${esc(sched.range || "")}</span><button type="button" class="editbtn" data-edit>✎ Редагувати</button></h2><div class="days">${days.map((x, i) => dayHtml(x, i === ti)).join("")}</div>${warnBox("Зверніть увагу", d("warnSched").filter(r => r.text))}</section>`]);
 
     const prices = arr(info.prices).filter(r => r.name || r.wk || r.we || r.price);
-    const unl = (info.warnInit ? arr(info.unlimited) : INFO_DEFAULTS.unlimited).filter(r => r.text);
     if (prices.length) secs.push(["prices", "Ціни", `<section id="prices"><h2>💰 Ціни</h2>
-      <div class="pg">${prices.map(priceCard).join("")}</div>${unlBox(unl)}
-      ${warnBox("Зверніть увагу", wp.filter(r => r.text))}</section>`]);
+      <div class="pg">${prices.map(priceCard).join("")}</div>${freeBox(d("free").filter(r => r.text))}${unlBox(d("unlimited").filter(r => r.text))}
+      ${warnBox("Зверніть увагу", d("warnPrices").filter(r => r.text))}</section>`]);
 
     const promos = arr(info.promos).filter(r => r.title || r.text);
     if (promos.length) secs.push(["promos", "Акції", `<section id="promos"><h2>🎁 Акції</h2><div class="grid">${promos.map(r => `<div class="pc"><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div>`).join("")}</div></section>`]);
@@ -182,21 +304,109 @@
     if (rules.length) secs.push(["rules", "Правила", `<section id="rules"><h2>📋 Правила поведінки</h2><ol>${rules.map(r => `<li>${esc(r.text)}</li>`).join("")}</ol></section>`]);
 
     const cts = arr(info.contacts).filter(r => r.text);
-    if (cts.length) secs.push(["contacts", "Контакти", `<section id="contacts"><h2>📍 Контакти</h2><div class="ct">${cts.map(r => `<div>${r.label ? `<small>${esc(r.label)}</small>` : ""}<span>${linkify(r.label, r.text)}</span></div>`).join("")}</div></section>`]);
+    if (cts.length) secs.push(["contacts", "Контакти", `<section id="contacts"><h2>📍 Контакти</h2>${contactsHtml(cts)}</section>`]);
 
-    document.getElementById("out").innerHTML = secs.map(s => s[2]).join("");
-    document.getElementById("links").innerHTML = secs.map(s => `<a href="#${s[0]}">${s[1]}</a>`).join("");
+    $("#out").innerHTML = secs.map(s => s[2]).join("");
+    const half = Math.ceil(secs.length / 2), a = s => `<a href="#${s[0]}">${s[1]}</a>`;
+    $("#linksL").innerHTML = secs.slice(0, half).map(a).join("");
+    $("#linksR").innerHTML = secs.slice(half).map(a).join("");
   }
   render();
+  addEventListener("scroll", () => $("#nav").classList.toggle("solid", scrollY > 70), { passive: true });
 
+  let db = null, auth = null;
   try {
     if (window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
       firebase.initializeApp(FIREBASE_CONFIG);
-      const db = firebase.database();
+      db = firebase.database(); auth = firebase.auth();
       db.ref("schedule").on("value", s => { if (s.val() && s.val().days) { sched = s.val(); render(); } });
       db.ref("slideMeta/info").on("value", s => { info = s.val() || {}; render(); });
     }
   } catch (e) { console.error(e); }
+
+  /* ---------- редагування графіка прямо на сайті (лише після входу) ---------- */
+  const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 4000); };
+  const KINDS = { time: "Час (великий)", note: "Примітка (синя)", dark: "Темна плашка", light: "Світла плашка" };
+  let edData = null, authed = false, wantEdit = false; const openEd = new Set();
+  const sumText = d => (d.items || []).map(i => i.t || "").filter(Boolean).join("  ·  ") || "—";
+  const show = (id, on) => $("#" + id).classList.toggle("on", on);
+
+  function edUi() {
+    $("#edRange").value = edData.range || "";
+    $("#edDays").innerHTML = edData.days.map((d, di) => `
+      <details class="ed" data-ed="${di}"${openEd.has(di) ? " open" : ""}>
+        <summary><span class="dn" data-sn="${di}">${esc(d.name)}</span><span class="sm" data-sm="${di}">${esc(sumText(d))}</span>${d.title ? '<span class="evb">подія</span>' : ""}</summary>
+        <div class="eb">
+          <input data-d="${di}" data-f="name" value="${esc(d.name)}" placeholder="Назва дня" style="font-weight:800">
+          <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…) — порожньо, якщо немає" value="${esc(d.title)}">
+          ${(d.items || []).map((it, ii) => `
+            <div class="it" data-kind="${esc(it.k || "time")}">
+              <div class="r1">
+                <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${(it.k || "time") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+                <label class="chip" title="З нового рядка"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}>↵ рядок</label>
+                <button class="ic" type="button" data-act="del" data-d="${di}" data-i="${ii}" aria-label="Видалити">✕</button>
+              </div>
+              <div class="r2">
+                <input class="lab" data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис (Змагання:)" value="${esc(it.l)}">
+                <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
+              </div>
+            </div>`).join("")}
+          <button class="add" type="button" data-act="add" data-d="${di}">+ Додати блок</button>
+        </div>
+      </details>`).join("");
+  }
+  function openEditor() {
+    if (!authed) { wantEdit = true; show("lg", true); return; }
+    edData = JSON.parse(JSON.stringify(sched.days ? sched : DEFAULT_DATA)); edUi(); show("ed", true);
+  }
+  document.addEventListener("click", async e => {
+    const t = e.target;
+    if (t.closest("[data-close]")) { show(t.closest("[data-close]").dataset.close, false); wantEdit = false; return; }
+    if (t.closest("[data-edit]") || t.id === "staff") { openEditor(); return; }
+    const b = t.closest("[data-act]");
+    if (b && edData) { const di = +b.dataset.d, d = edData.days[di]; d.items = d.items || []; openEd.add(di);
+      if (b.dataset.act === "add") d.items.push({ k: "time", t: "" }); else d.items.splice(+b.dataset.i, 1); edUi(); return; }
+  });
+  document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.ed !== undefined) d.open ? openEd.add(+d.dataset.ed) : openEd.delete(+d.dataset.ed); }, true);
+  document.addEventListener("input", e => {
+    const t = e.target; if (!edData) return;
+    if (t.id === "edRange") { edData.range = t.value; return; }
+    if (t.dataset.d === undefined) return;
+    const di = +t.dataset.d, d = edData.days[di], v = t.type === "checkbox" ? t.checked : t.value;
+    if (t.dataset.i === undefined) { d[t.dataset.f] = v; if (t.dataset.f === "name") { const n = document.querySelector(`[data-sn="${di}"]`); if (n) n.textContent = v; } }
+    else { d.items = d.items || []; const it = d.items[+t.dataset.i]; it[t.dataset.f] = v;
+      if (t.dataset.f === "k") { t.closest(".it").dataset.kind = v; if (v === "time" || v === "note") it.l = ""; } }
+    const sm = document.querySelector(`[data-sm="${di}"]`); if (sm) sm.textContent = sumText(d);
+  });
+  $("#edReset").addEventListener("click", () => { if (confirm("Скинути до стандартного графіка?")) { edData = JSON.parse(JSON.stringify(DEFAULT_DATA)); edUi(); } });
+  $("#edSave").addEventListener("click", async () => {
+    const b = $("#edSave"); b.disabled = true;
+    try {
+      await Promise.race([db.ref("schedule").set(JSON.parse(JSON.stringify(edData))), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
+      toast("✓ Графік збережено — сайт і ТВ оновляться за кілька секунд"); show("ed", false);
+    } catch (err) { console.error(err); toast("Помилка: " + (/permission/i.test(String(err.code || err.message)) ? "немає прав запису — перевірте Rules і вхід" : (err.message || err))); }
+    b.disabled = false;
+  });
+  $("#edPng").addEventListener("click", async () => {
+    const b = $("#edPng"); b.disabled = true; toast("Готую картинку…");
+    try {
+      const cv = await drawSchedule(JSON.parse(JSON.stringify(edData)));
+      const name = "grafik-katannia-" + String(edData.range || "").replace(/[^0-9.\-]/g, "") + ".png";
+      cv.toBlob(bl => { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); toast("✓ Картинку створено (1920×1080)"); }, "image/png");
+    } catch (err) { console.error(err); toast("Не вдалося створити картинку: " + (err.message || err)); }
+    b.disabled = false;
+  });
+  $("#edLogout").addEventListener("click", () => { auth && auth.signOut(); show("ed", false); toast("Ви вийшли"); });
+  $("#doLogin").addEventListener("click", () => {
+    if (!auth) { $("#lerr").textContent = "Вхід недоступний: не налаштовано Firebase"; return; }
+    auth.signInWithEmailAndPassword($("#em").value, $("#pw").value).then(() => { $("#lerr").textContent = ""; show("lg", false); }).catch(e => $("#lerr").textContent = "Помилка входу: " + e.message);
+  });
+  if (auth) auth.onAuthStateChanged(u => {
+    authed = !!u; document.body.classList.toggle("authed", authed);
+    if (authed && (wantEdit || location.hash === "#edit")) { wantEdit = false; openEditor(); }
+  });
+  if (location.hash === "#edit" && !auth) toast("Вхід недоступний: не налаштовано Firebase");
+  if (location.hash === "#edit" && auth) setTimeout(() => { if (!authed) { wantEdit = true; show("lg", true); } }, 1200);
 </script>
 
 <script>
@@ -206,7 +416,7 @@
     const cv = document.createElement("canvas");
     cv.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40";
     document.body.appendChild(cv);
-    const ctx = cv.getContext("2d"); let W, H, k, f = [];
+    const ctx = cv.getContext("2d"); let W, H, f = [];
     const spr = document.createElement("canvas"); spr.width = spr.height = 32;
     const sc = spr.getContext("2d"), g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
     g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(255,255,255,.95)"); g.addColorStop(.62, "rgba(150,205,255,.55)"); g.addColorStop(1, "rgba(120,190,255,0)");
