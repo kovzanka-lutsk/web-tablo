@@ -2,157 +2,199 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
-<title>Масове катання</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap&subset=cyrillic" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICE ARENA — льодова арена: безлімітне катання, графік, ціни</title>
+<meta name="description" content="ICE ARENA — льодова арена. Безлімітне катання, графік масового катання, ціни на будні та вихідні, акції та події.">
+<meta property="og:title" content="ICE ARENA — льодова арена">
+<meta property="og:description" content="Безлімітне катання, графік, ціни, акції та події.">
+<meta name="theme-color" content="#031a52">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
+  :root{--navy:#0a1e5a;--blue:#1c52d6;--line:#c9e0ff;--card:#f4faff}
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{width:100%;height:100%;background:#031a52;overflow:hidden}
-  html.idle,html.idle *{cursor:none!important}
-  body{font-family:'Montserrat',Arial,sans-serif}
-  #stage{position:fixed;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;-webkit-transform-origin:0 0;
-    background:url(bg.png) center/cover no-repeat,
-      radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
+  html{scroll-behavior:smooth;scroll-padding-top:64px}
+  body{font-family:Montserrat,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--navy);background:#031a52;overflow-x:hidden}
+  a{color:var(--blue)}
 
-  #snow{position:absolute;left:0;top:0;width:1672px;height:941px;pointer-events:none;z-index:5}
+  /* меню */
+  nav{position:sticky;top:0;z-index:50;background:rgba(3,26,82,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(160,205,255,.25)}
+  .nv{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px}
+  .logo{font-weight:900;color:#fff;letter-spacing:1.5px;font-size:15px;white-space:nowrap;margin-right:8px;text-shadow:0 0 12px #6cc6ff;text-decoration:none}
+  .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+  .links::-webkit-scrollbar{display:none}
+  .links a{color:#dcecff;text-decoration:none;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;white-space:nowrap}
+  .links a:hover{background:rgba(255,255,255,.14)}
 
-  /* шапка */
-  #date{z-index:2;position:absolute;left:410px;top:22px;width:915px;height:136px;border-radius:32px;
-    background:linear-gradient(#f4fbff,#bfe2ff);border:4px solid #a9d6ff;box-shadow:0 0 30px #5db4ff;
-    display:flex;align-items:center;justify-content:center;gap:28px}
-  #date svg{width:92px;height:92px;flex:none}
-  #range{font-size:98px;font-weight:900;color:#0a1e5a;letter-spacing:-1px;white-space:nowrap}
-  #pill{z-index:3;position:absolute;left:700px;top:150px;width:272px;height:44px;border-radius:20px;
-    background:linear-gradient(#f4fbff,#cfe9ff);border:3px solid #7dbdff;color:#0a1e5a;
-    font-weight:900;font-size:32px;text-align:center;line-height:38px;letter-spacing:3px;box-shadow:0 0 18px #6cc6ff}
-  #big{position:absolute;left:546px;top:166px;width:580px;z-index:1;filter:drop-shadow(0 0 18px rgba(80,180,255,.7))}
+  /* шапка-герой */
+  .hero{position:relative;min-height:min(86vh,720px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 16px 90px;
+    background:linear-gradient(180deg,rgba(3,26,82,.1),#031a52 98%),url(bg.png) center/cover no-repeat,#0a2f8f;color:#fff}
+  .hero h1{font-size:clamp(46px,12vw,128px);font-weight:900;line-height:1;letter-spacing:3px;
+    background:linear-gradient(#fff 8%,#b8e6ff 48%,#4a9cf0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 1.5px #0a3f9a) drop-shadow(0 0 1.5px #0a3f9a) drop-shadow(0 0 22px rgba(102,196,255,.85)) drop-shadow(0 8px 6px #031a52)}
+  .hero .sub{font-size:clamp(14px,2.6vw,22px);font-weight:700;margin-top:12px;letter-spacing:.5px;text-shadow:0 2px 10px #031a52}
+  .badge{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:11px 22px;border-radius:999px;font-weight:900;font-size:clamp(14px,2.4vw,19px);
+    background:linear-gradient(#f4fbff,#bfe2ff);color:var(--navy);border:3px solid #a9d6ff;box-shadow:0 0 28px #5db4ff}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+  .cta a{padding:12px 22px;border-radius:14px;font-weight:800;font-size:14px;text-decoration:none;color:#fff;background:rgba(255,255,255,.14);border:1.5px solid rgba(190,225,255,.6)}
+  .cta a.p{background:linear-gradient(#2a68e6,#1745b8);border-color:#6fa4ff;box-shadow:0 4px 16px rgba(28,82,214,.55)}
 
-  /* таблиця */
-  #rows{z-index:2;position:absolute;left:35px;top:300px;width:1622px;height:557px;display:flex;flex-direction:column;gap:5px}
-  .day{display:flex;gap:6px;min-height:0}
-  .dn{width:378px;flex:none;border-radius:16px;border:3px solid #7fb8ff;
-    background:linear-gradient(#123a9c,#06185a);box-shadow:0 0 14px #2f8cff inset;
-    display:flex;align-items:center;gap:26px;padding-left:24px;color:#fff;font-weight:900;font-size:37px;white-space:nowrap}
-  .sf{width:50px;height:50px;flex:none;filter:drop-shadow(0 0 6px #8fd0ff)}.sf svg{width:100%;height:100%}
-  .dn span:last-child{text-shadow:0 0 12px rgba(120,200,255,.8),0 2px 0 #031040}
-  .dt{flex:1;border-radius:16px;border:3px solid #7fb8ff;overflow:hidden;
-    background:linear-gradient(#f7fcff,#cfe8ff);display:flex;flex-direction:column;justify-content:center;padding:0 32px}
-  .lines{display:flex;flex-direction:column;justify-content:center;gap:2px}
-  .line{display:flex;align-items:center;gap:24px}
-  .it{font-weight:900;color:#0a1e5a;font-size:47px;white-space:nowrap}
-  .it.note{color:#1c52d6;font-size:31px;font-weight:800}
-  .it.dark,.it.light{font-style:italic;font-size:28px;padding:2px 28px;border-radius:30px;font-weight:700}
-  .it.dark{background:linear-gradient(#10308e,#06173f);color:#fff;border:2px solid #0a2a80}
-  .it.light{background:linear-gradient(#f0faff,#bfe3ff);border:2px solid #7dbdff}
-  .it b{font-weight:900}
-  .sep{display:inline-block;width:3px;height:1em;background:#0a1e5a;margin:0 22px;vertical-align:middle;font-size:40px}
-  .line>.sep{margin:0;height:34px}
+  main{max-width:1100px;margin:-40px auto 0;padding:0 12px 20px;position:relative;z-index:2}
+  section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
+  h2{font-size:clamp(18px,3.4vw,26px);font-weight:900;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h2 .tag{margin-left:auto;font-size:12px;font-weight:800;color:var(--blue);background:#e3efff;border-radius:999px;padding:5px 12px}
 
-  /* події */
-  .ev .dt{padding:0;justify-content:flex-start}
-  .ttl{flex:none;height:46px;background:linear-gradient(#143fa8,#06185a);color:#fff;font-style:italic;font-weight:900;
-    font-size:32px;display:flex;align-items:center;justify-content:center;gap:16px;text-shadow:0 0 10px #6cc0ff}
-  .sk{width:34px;height:34px;flex:none}.sk svg{width:100%;height:100%}
-  .ev .lines{flex:1;padding:0 32px;justify-content:center;align-items:center}
-  .ev .line{justify-content:center}
-  .ev .it.time{font-size:36px}
-  .ev .it.note{font-size:28px}
+  /* графік */
+  .days{display:grid;grid-template-columns:1fr;gap:0}
+  @media(min-width:760px){.days{grid-template-columns:1fr 1fr;column-gap:26px}}
+  .day{display:flex;gap:12px;padding:10px 8px;border-top:1px dashed var(--line);align-items:flex-start;border-radius:10px}
+  .day .n{flex:0 0 112px;font-weight:900;font-size:14px;padding-top:2px}
+  .day .t{flex:1;font-weight:800;font-size:15px;line-height:1.5}
+  .day .t b{font-weight:900;color:var(--blue)}
+  .day .t .ev{display:inline-block;font-size:10.5px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:2px 8px;margin-bottom:3px}
+  .day .t .nt{display:block;font-size:12.5px;font-weight:700;color:var(--blue)}
+  .day.today{background:linear-gradient(90deg,#dcebff,#f4faff);border-top-color:transparent;box-shadow:inset 4px 0 0 var(--blue)}
+  .day.today .n::after{content:"сьогодні";display:block;font-size:10px;font-weight:800;color:#fff;background:var(--blue);border-radius:6px;padding:1px 6px;width:max-content;margin-top:3px}
+
+  /* ціни */
+  .pt{width:100%;border-collapse:collapse}
+  .pt th{font-size:12px;font-weight:800;text-align:right;padding:0 6px 8px;color:var(--blue);vertical-align:bottom}
+  .pt th:first-child{text-align:left}
+  .pt td{padding:11px 6px;border-top:1px dashed var(--line);font-weight:700;font-size:15px}
+  .pt td:not(:first-child){text-align:right;font-weight:900;color:var(--blue);white-space:nowrap;font-size:16px}
+  .pt tr:nth-child(even) td{background:rgba(220,235,255,.45)}
+
+  /* попередження */
+  .warn{margin-top:14px;border-radius:14px;background:#fff8dd;border:1.5px solid #f2d977;padding:12px 14px}
+  .warn h3{font-size:13px;font-weight:900;color:#7a5a00;margin-bottom:6px}
+  .warn ul{list-style:none}
+  .warn li{font-size:13.5px;font-weight:600;line-height:1.5;padding:3px 0 3px 22px;position:relative;color:#4d3b00}
+  .warn li::before{content:"⚠";position:absolute;left:0;top:3px;font-size:13px}
+
+  /* акції, події */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .pc{border-radius:16px;padding:14px 16px;background:linear-gradient(145deg,#eaf3ff,#dbeaff);border:1.5px solid #b5d3fb}
+  .pc .h{font-weight:900;font-size:16px}
+  .pc .p{margin-top:5px;font-size:14px;font-weight:500;line-height:1.55;white-space:pre-line}
+  .ev2{display:flex;gap:12px;align-items:flex-start}
+  .ev2 .d{flex:none;min-width:74px;text-align:center;background:linear-gradient(#2a68e6,#1745b8);color:#fff;border-radius:12px;padding:8px;font-weight:900;font-size:13px}
+
+  /* правила */
+  ol{padding-left:24px;columns:1}
+  @media(min-width:760px){ol{columns:2;column-gap:36px}}
+  ol li{font-size:14.5px;font-weight:600;line-height:1.55;padding:5px 0 5px 4px;break-inside:avoid;white-space:pre-line}
+  ol li::marker{font-weight:900;color:var(--blue)}
+
+  /* контакти */
+  .ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .ct div{background:#eaf3ff;border-radius:14px;padding:12px 14px;border:1.5px solid #b5d3fb}
+  .ct small{display:block;font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+  .ct span{font-weight:700;font-size:15px;line-height:1.45;word-break:break-word}
+
+  footer{text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:18px 12px 34px}
 </style>
 </head>
 <body>
-<div id="stage">
-  <div id="date">
-    <svg viewBox="0 0 64 64"><rect x="4" y="10" width="56" height="50" rx="10" fill="#0a1e5a"/><rect x="10" y="26" width="44" height="28" rx="4" fill="#dff1ff"/>
-      <rect x="16" y="2" width="6" height="14" rx="3" fill="#0a1e5a" stroke="#dff1ff" stroke-width="2"/><rect x="42" y="2" width="6" height="14" rx="3" fill="#0a1e5a" stroke="#dff1ff" stroke-width="2"/>
-      <g fill="#0a1e5a"><rect x="15" y="30" width="8" height="6" rx="1"/><rect x="28" y="30" width="8" height="6" rx="1"/><rect x="41" y="30" width="8" height="6" rx="1"/><rect x="15" y="40" width="8" height="6" rx="1"/><rect x="28" y="40" width="8" height="6" rx="1"/><rect x="41" y="40" width="8" height="6" rx="1"/></g></svg>
-    <span id="range"></span>
-  </div>
-  <div id="pill">МАСОВЕ</div>
-  <img id="big" src="title.png" alt="КАТАННЯ">
-  <div id="rows"></div>
-  <canvas id="snow" width="1672" height="941"></canvas>
-</div>
+<nav><div class="nv"><a class="logo" href="#top">❄ ICE ARENA</a><div class="links" id="links"></div></div></nav>
+
+<header class="hero" id="top">
+  <h1>ICE ARENA</h1>
+  <div class="sub">Льодова арена</div>
+  <div class="badge">❄ Безлімітне катання</div>
+  <div class="cta"><a class="p" href="#schedule">Графік катання</a><a href="#prices">Ціни</a></div>
+</header>
+
+<main id="out"><noscript><section>Для перегляду сайту увімкніть JavaScript.</section></noscript></main>
+<footer>© <span id="yr"></span> ICE ARENA</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
-  const EXPORT = /[?&]export=1/.test(location.search); // режим для створення картинки з адмінки
-  const stage = document.getElementById("stage");
-  // ручне підлаштування масштабу: ?z=0.8 в адресі, або кнопки пульта ← → (або - +), Enter — скинути
-  let adj = parseFloat(new URLSearchParams(location.search).get("z")) || parseFloat(localStorage.getItem("adj")) || 1;
-  function fit(){
-    if (EXPORT) { stage.style.transform = "none"; stage.style.webkitTransform = "none"; return; }
-    const de = document.documentElement;
-    const w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight;
-    const s = Math.min(w/1672, h/941) * adj;
-    const x = (w - 1672*s)/2, y = (h - 941*s)/2;
-    const t = `translate(${x}px,${y}px) scale(${s})`;
-    stage.style.transform = t; stage.style.webkitTransform = t;
-  }
-  addEventListener("resize", fit); addEventListener("orientationchange", fit); addEventListener("load", fit);
-  setInterval(fit, 3000); fit();
-  addEventListener("keydown", e => {
-    const k = e.key;
-    if (k === "ArrowLeft" || k === "-") adj = Math.max(.3, adj - .05);
-    else if (k === "ArrowRight" || k === "+" || k === "=") adj = Math.min(1.5, adj + .05);
-    else if (k === "Enter") adj = 1; else return;
-    try { localStorage.setItem("adj", adj); } catch (_) {}
-    fit();
-  });
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  let sched = DEFAULT_DATA, info = {};
+  const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
+  const money = v => { v = String(v || "").trim(); return /^\d+([.,]\d+)?$/.test(v) ? v + " грн" : v; };
 
-  let cached = null;
-  try { cached = JSON.parse(localStorage.getItem("schedule")); } catch (e) {}
-  renderSchedule(cached || DEFAULT_DATA);
+  function linkify(label, text) {
+    const t = esc(text), l = String(label || "").toLowerCase();
+    if (/^https?:\/\//i.test(text)) return `<a href="${esc(text)}" target="_blank" rel="noopener">${t.replace(/^https?:\/\/(www\.)?/i, "")}</a>`;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return `<a href="mailto:${t}">${t}</a>`;
+    if (/^\+?[\d\s()\-]{9,}$/.test(text)) return `<a href="tel:${esc(text.replace(/[^\d+]/g, ""))}">${t}</a>`;
+    if (/^@[\w.]+$/.test(text) && /insta/.test(l)) return `<a href="https://instagram.com/${esc(text.slice(1))}" target="_blank" rel="noopener">${t}</a>`;
+    return t;
+  }
+  function dayHtml(d, isToday) {
+    const parts = (d.items || []).map(it => {
+      const t = esc(it.t || "").split("|").map(s => s.trim()).join("  ·  ");
+      return it.k === "note" ? { note: true, h: `<span class="nt">${t}</span>` } : { h: `<span>${it.l ? `<b>${esc(it.l)}</b> ` : ""}${t}</span>` };
+    });
+    return `<div class="day${isToday ? " today" : ""}"><div class="n">${esc(d.name)}</div><div class="t">${d.title ? `<span class="ev">${esc(d.title)}</span><br>` : ""}${parts.filter(p => !p.note).map(p => p.h).join("  ·  ")}${parts.filter(p => p.note).map(p => p.h).join("")}</div></div>`;
+  }
+  const warnBox = (title, items) => items.length ? `<div class="warn"><h3>⚠️ ${title}</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
+
+  function render() {
+    const secs = [];
+    const days = sched.days || [], ti = days.length === 7 ? (new Date().getDay() + 6) % 7 : -1;
+    const ws = info.warnInit ? arr(info.warnSched) : INFO_DEFAULTS.warnSched, wp = info.warnInit ? arr(info.warnPrices) : INFO_DEFAULTS.warnPrices;
+    secs.push(["schedule", "Графік", `<section id="schedule"><h2>🕒 Графік катання <span class="tag">${esc(sched.range || "")}</span></h2><div class="days">${days.map((d, i) => dayHtml(d, i === ti)).join("")}</div>${warnBox("Зверніть увагу", ws.filter(r => r.text))}</section>`]);
+
+    const prices = arr(info.prices).filter(r => r.name || r.wk || r.we || r.price);
+    if (prices.length) secs.push(["prices", "Ціни", `<section id="prices"><h2>💰 Ціни <span class="tag">♾ безлімітне катання</span></h2>
+      <table class="pt"><thead><tr><th></th><th>Будні</th><th>Вихідні та святкові</th></tr></thead><tbody>${prices.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(money(r.wk || r.price))}</td><td>${esc(money(r.we))}</td></tr>`).join("")}</tbody></table>
+      ${warnBox("Зверніть увагу", wp.filter(r => r.text))}</section>`]);
+
+    const promos = arr(info.promos).filter(r => r.title || r.text);
+    if (promos.length) secs.push(["promos", "Акції", `<section id="promos"><h2>🎁 Акції</h2><div class="grid">${promos.map(r => `<div class="pc"><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div>`).join("")}</div></section>`]);
+
+    const events = arr(info.events).filter(r => r.title || r.text || r.date);
+    if (events.length) secs.push(["events", "Події", `<section id="events"><h2>📅 Майбутні події</h2><div class="grid">${events.map(r => `<div class="pc"><div class="ev2">${r.date ? `<div class="d">${esc(r.date)}</div>` : ""}<div><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div></div></div>`).join("")}</div></section>`]);
+
+    const rules = arr(info.rules).filter(r => r.text);
+    if (rules.length) secs.push(["rules", "Правила", `<section id="rules"><h2>📋 Правила поведінки</h2><ol>${rules.map(r => `<li>${esc(r.text)}</li>`).join("")}</ol></section>`]);
+
+    const cts = arr(info.contacts).filter(r => r.text);
+    if (cts.length) secs.push(["contacts", "Контакти", `<section id="contacts"><h2>📍 Контакти</h2><div class="ct">${cts.map(r => `<div>${r.label ? `<small>${esc(r.label)}</small>` : ""}<span>${linkify(r.label, r.text)}</span></div>`).join("")}</div></section>`]);
+
+    document.getElementById("out").innerHTML = secs.map(s => s[2]).join("");
+    document.getElementById("links").innerHTML = secs.map(s => `<a href="#${s[0]}">${s[1]}</a>`).join("");
+  }
+  render();
 
   try {
-    if (!EXPORT && window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
+    if (window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
       firebase.initializeApp(FIREBASE_CONFIG);
-      firebase.database().ref("schedule").on("value", snap => {
-        const v = snap.val();
-        if (v) { localStorage.setItem("schedule", JSON.stringify(v)); renderSchedule(v); }
-      });
+      const db = firebase.database();
+      db.ref("schedule").on("value", s => { if (s.val() && s.val().days) { sched = s.val(); render(); } });
+      db.ref("slideMeta/info").on("value", s => { info = s.val() || {}; render(); });
     }
   } catch (e) { console.error(e); }
+</script>
 
-  // --- падіння снігу ---
-  (function(){
-    if (EXPORT) { document.getElementById("snow").style.display = "none"; return; }
-    const cv=document.getElementById("snow"), ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
-    const spr=document.createElement("canvas"); spr.width=spr.height=32;
-    const sc=spr.getContext("2d"), g=sc.createRadialGradient(16,16,0,16,16,16);
-    g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.35,"rgba(235,248,255,.85)"); g.addColorStop(1,"rgba(200,230,255,0)");
-    sc.fillStyle=g; sc.fillRect(0,0,32,32);
-    const N=110, f=[];
-    for(let i=0;i<N;i++){
-      const d=Math.random();               // глибина: 0 далеко, 1 близько
-      f.push({x:Math.random()*W,y:Math.random()*H,s:6+d*20,v:35+d*85,a:.35+d*.55,p:Math.random()*6.28,w:.4+Math.random()*.8,sw:15+d*30});
-    }
-    let last=performance.now();
-    function tick(now){
-      const dt=Math.min((now-last)/1000,.1); last=now;
-      ctx.clearRect(0,0,W,H);
-      for(const o of f){
-        o.y+=o.v*dt; o.p+=o.w*dt;
-        const x=o.x+Math.sin(o.p)*o.sw;
-        if(o.y>H+20){o.y=-20;o.x=Math.random()*W;}
-        ctx.globalAlpha=o.a; ctx.drawImage(spr,x-o.s/2,o.y-o.s/2,o.s,o.s);
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+<script>
+  // легкий сніг поверх сторінки
+  (function () {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = document.createElement("canvas");
+    cv.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40";
+    document.body.appendChild(cv);
+    const ctx = cv.getContext("2d"); let W, H, k, f = [];
+    const spr = document.createElement("canvas"); spr.width = spr.height = 32;
+    const sc = spr.getContext("2d"), g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(255,255,255,.95)"); g.addColorStop(.62, "rgba(150,205,255,.55)"); g.addColorStop(1, "rgba(120,190,255,0)");
+    sc.fillStyle = g; sc.fillRect(0, 0, 32, 32);
+    const mk = r => { const d = Math.random(); return { x: Math.random() * W, y: r ? Math.random() * H : -20, s: 7 + d * 18, v: 30 + d * 70, a: .5 + d * .5, p: Math.random() * 6.28, w: .4 + Math.random() * .8, sw: 12 + d * 26 }; };
+    function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; f = Array.from({ length: Math.min(110, Math.round(W * H / 14000) + 30) }, () => mk(true)); }
+    addEventListener("resize", size); size();
+    let last = performance.now();
+    (function tick(now) {
+      const dt = Math.min((now - last) / 1000, .1); last = now; ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < f.length; i++) { const o = f[i]; o.y += o.v * dt; o.p += o.w * dt; if (o.y > H + 20) { f[i] = mk(false); continue; }
+        ctx.globalAlpha = o.a; ctx.drawImage(spr, o.x + Math.sin(o.p) * o.sw - o.s / 2, o.y - o.s / 2, o.s, o.s); }
+      ctx.globalAlpha = 1; requestAnimationFrame(tick);
+    })(last);
   })();
-
-  // мишка ховається після 3 секунд бездіяльності і з’являється, щойно нею поворухнути
-  (function(){
-    let t; const de=document.documentElement;
-    function wake(){ de.classList.remove("idle"); clearTimeout(t); t=setTimeout(()=>de.classList.add("idle"),3000); }
-    ["mousemove","mousedown","touchstart"].forEach(ev=>addEventListener(ev,wake,{passive:true}));
-    wake();
-  })();
-
 </script>
 </body>
 </html>
