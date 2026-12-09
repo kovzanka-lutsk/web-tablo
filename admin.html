@@ -87,7 +87,6 @@
   #bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);
     backdrop-filter:blur(8px);border-top:1.5px solid var(--line);gap:8px}
   body.sched #bar{display:flex}
-  body[data-tab=info] #pngBtn{display:none}
   #bar .btn{flex:1}#bar .btn.s{flex:0 0 38%}
   #msg{position:fixed;left:12px;right:12px;bottom:76px;z-index:40;background:var(--navy);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;text-align:center;
     opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
@@ -161,9 +160,12 @@
     <!-- ГРАФІК -->
     <section id="p-sched" class="panel on">
       <div class="site" data-page="graph.html"></div>
-      <div class="card range"><b>📅 Дати</b><input id="range" placeholder="30.11 - 06.12"></div>
-      <div id="days"></div>
-      <button class="reset" onclick="resetDemo()">Скинути до прикладу</button>
+      <div class="card">
+        <b style="font-size:14px">✎ Графік редагується на сайті</b>
+        <p class="note" style="margin:6px 0 10px">Відкрийте сайт, увійдіть (знизу сторінки «Вхід для персоналу») і натисніть «✎ Редагувати» біля графіка. Зміни одразу з’являються на сайті та на ТВ.</p>
+        <a class="btn p" id="editOnSite" href="index.html#edit" target="_blank" rel="noopener" style="text-decoration:none">Редагувати графік на сайті ↗</a>
+        <button class="btn s" id="pngBtn" type="button" style="width:100%;margin-top:8px">⬇ Завантажити графік як картинку (PNG)</button>
+      </div>
     </section>
 
     <!-- ТВ 1 -->
@@ -206,7 +208,6 @@
   </main>
 
   <div id="bar">
-    <button class="btn s" id="pngBtn" type="button">⬇ PNG</button>
     <button class="btn p" id="saveBtn" type="button">✓ Зберегти</button>
   </div>
   <div id="msg"></div>
@@ -221,13 +222,12 @@
 const $ = s => document.querySelector(s);
 const KINDS = { time: "Час (великий)", note: "Примітка (синя)", dark: "Темна плашка", light: "Світла плашка" };
 let data = null, ref = null;
-const openDays = new Set();
 
 /* ---------- вкладки ---------- */
 function setTab(t) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
-  document.body.classList.toggle("sched", t === "sched" || t === "info"); document.body.dataset.tab = t;
+  document.body.classList.toggle("sched", t === "info"); document.body.dataset.tab = t;
   try { sessionStorage.setItem("tab", t); } catch (e) {}
   scrollTo(0, 0);
 }
@@ -260,7 +260,6 @@ firebase.auth().onAuthStateChanged(async u => {
     if (s.val()) data = s.val();
   } catch (e) { showMsg("Не вдалося прочитати базу (" + friendly(e) + "). Показано приклад."); }
   if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
-  ui();
   listenSlides();
   loadInfo();
 });
@@ -269,77 +268,7 @@ function doLogin() {
     .catch(e => $("#lmsg").textContent = "Помилка входу: " + e.message);
 }
 
-/* ---------- графік ---------- */
-const sumText = d => (d.items || []).map(i => i.t || "").filter(Boolean).join("  ·  ") || "—";
-function ui() {
-  $("#range").value = data.range || "";
-  $("#days").innerHTML = data.days.map((d, di) => `
-    <details class="day" data-day="${di}"${openDays.has(di) ? " open" : ""}>
-      <summary><span class="dn" data-sn="${di}">${esc(d.name)}</span><span class="sm" data-sm="${di}">${esc(sumText(d))}</span>${d.title ? '<span class="ev">подія</span>' : ""}</summary>
-      <div class="body">
-        <input data-d="${di}" data-f="name" value="${esc(d.name)}" placeholder="Назва дня" style="font-weight:800">
-        <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…) — порожньо, якщо немає" value="${esc(d.title)}">
-        ${(d.items || []).map((it, ii) => `
-          <div class="it" data-kind="${esc(it.k || "time")}">
-            <div class="r1">
-              <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${(it.k || "time") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
-              <label class="chip" title="З нового рядка"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}>↵ рядок</label>
-              <button class="ic" data-act="del" data-d="${di}" data-i="${ii}" aria-label="Видалити">✕</button>
-            </div>
-            <div class="r2">
-              <input class="lab" data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис (Змагання:)" value="${esc(it.l)}">
-              <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
-            </div>
-          </div>`).join("")}
-        <button class="add" data-act="add" data-d="${di}">+ Додати блок</button>
-      </div>
-    </details>`).join("");
-}
-document.addEventListener("toggle", e => {                    // запам’ятовуємо, які дні розгорнуті
-  const d = e.target; if (!d.dataset || d.dataset.day === undefined) return;
-  d.open ? openDays.add(+d.dataset.day) : openDays.delete(+d.dataset.day);
-}, true);
-
-document.addEventListener("input", e => {
-  const t = e.target;
-  if (t.id === "range") { data.range = t.value; return; }
-  if (t.dataset.d === undefined) return;
-  const di = +t.dataset.d, d = data.days[di];
-  const v = t.type === "checkbox" ? t.checked : t.value;
-  if (t.dataset.i === undefined) {
-    d[t.dataset.f] = v;
-    if (t.dataset.f === "name") { const n = document.querySelector(`[data-sn="${di}"]`); if (n) n.textContent = v; }
-  } else {
-    d.items = d.items || [];
-    const it = d.items[+t.dataset.i]; it[t.dataset.f] = v;
-    if (t.dataset.f === "k") {
-      t.closest(".it").dataset.kind = v;
-      if (v === "time" || v === "note") it.l = "";             // підпис потрібен лише плашкам
-    }
-  }
-  const sm = document.querySelector(`[data-sm="${di}"]`); if (sm) sm.textContent = sumText(d);
-});
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-act]"); if (!b) return;
-  const di = +b.dataset.d, d = data.days[di]; d.items = d.items || []; openDays.add(di);
-  if (b.dataset.act === "add") d.items.push({ k: "time", t: "" });
-  if (b.dataset.act === "del") d.items.splice(+b.dataset.i, 1);
-  ui();
-});
-
-async function save() {
-  const btn = $("#saveBtn");
-  if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
-  btn.disabled = true; showMsg("Збереження…");
-  try {
-    const payload = JSON.parse(JSON.stringify(data));
-    await Promise.race([ref.set(payload), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
-    showMsg("✓ Збережено — ТВ оновиться за кілька секунд");
-  } catch (e) { console.error(e); showMsg("Помилка: " + friendly(e)); }
-  btn.disabled = false;
-}
-$("#saveBtn").addEventListener("click", () => document.body.dataset.tab === "info" ? saveInfo() : save());
-
+/* ---------- графік: лише завантаження PNG (редагується на сайті) ---------- */
 async function exportPng() {
   const btn = $("#pngBtn");
   if (!data || !data.days) { showMsg("Немає даних — оновіть сторінку"); return; }
@@ -358,6 +287,7 @@ async function exportPng() {
   btn.disabled = false;
 }
 $("#pngBtn").addEventListener("click", exportPng);
+$("#saveBtn").addEventListener("click", saveInfo);
 
 /* ---------------- Слайди ---------------- */
 const SLOTS = [["mon","Пн","Понеділок"],["tue","Вт","Вівторок"],["wed","Ср","Середа"],["thu","Чт","Четвер"],["fri","Пт","П’ятниця"],["sat","Сб","Субота"],["sun","Нд","Неділя"],["always","★","Постійна"]];
@@ -521,20 +451,21 @@ document.addEventListener("change", async e => {
 // Зберігається в slideMeta/info (щоб не змінювати Rules у Firebase).
 const INFO = [
   { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Категорія / послуга (напр. Дорослий)", 1], ["wk", "Будні, грн", 3], ["we", "Вихідні та святкові, грн", 3]] },
+  { key: "free", icon: "🎈", title: "Безкоштовно / пільги", add: "+ Додати пункт", fields: [["text", "Напр. Діти до 6 років — безкоштовно", 2]] },
   { key: "unlimited", icon: "♾", title: "Що таке безлімітне катання", add: "+ Додати пункт", fields: [["text", "Пункт (як працює безліміт)", 2]] },
   { key: "warnPrices", icon: "⚠️", title: "Попередження про ціни", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "warnSched", icon: "⚠️", title: "Попередження про графік", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", fields: [["title", "Назва акції", 1], ["text", "Опис, умови, до якого числа", 2]] },
   { key: "events", icon: "📅", title: "Майбутні події", add: "+ Додати подію", fields: [["date", "Дата", 0, "112px"], ["title", "Назва події", 1], ["text", "Опис", 2]] },
   { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] },
-  { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", fields: [["label", "Що (Адреса…)", 0, "124px"], ["text", "Адреса, телефон, Instagram, email…", 1]] }
+  { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", fields: [["label", "Що (Адреса, Телефон, Instagram…)", 0, "132px"], ["text", "Адреса / номер / @нік або посилання", 1]] }
 ];
 let info = {}; const openInfo = new Set();
 function normInfo(v) {
   const o = v || {};
   INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; });
   o.prices.forEach(r => { if (r.price && !r.wk) r.wk = r.price; delete r.price; });          // старий формат цін
-  if (!o.warnInit) ["warnSched", "warnPrices", "unlimited"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
+  if (!o.warnInit) ["warnSched", "warnPrices", "unlimited", "free"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
   return o;
 }
 async function loadInfo() {
@@ -581,7 +512,6 @@ async function saveInfo() {
   } catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
   btn.disabled = false;
 }
-function resetDemo() { if (confirm("Скинути все до прикладу?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } }
 </script>
 </body>
 </html>
