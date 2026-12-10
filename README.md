@@ -1,1 +1,1 @@
-# web-tablo
+https://kovzanka-lutsk.github.io/web-tablo/
