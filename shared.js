@@ -60,7 +60,7 @@ async function drawSchedule(data) {
     await Promise.all(["900 47px", "900 37px", "900 32px", "900 98px", "800 31px", "italic 700 28px", "italic 900 28px", "italic 900 32px"]
       .map(f => document.fonts.load(f + " Montserrat", "АБВГабвг0123456789:")));
   } catch (e) {}
-  const [bg, title, snow, cal] = await Promise.all([loadImg("bg.png"), loadImg("title.png"), svgImg(SNOW, 96), svgImg(CAL_SVG, 184)]);
+  const [bg, title, snow, cal] = await Promise.all([loadImg("bg.jpg"), loadImg("title.png"), svgImg(SNOW, 96), svgImg(CAL_SVG, 184)]);
 
   const cv = document.createElement("canvas"); cv.width = 1920; cv.height = 1080;
   const c = cv.getContext("2d"); c.scale(1920 / 1672, 1080 / 941);
@@ -182,11 +182,18 @@ async function drawSchedule(data) {
 const INFO_DEFAULTS = {
   free: [{ text: "Діти до 6 років — вхід безкоштовний." }],
   unlimited: [
-    { text: "Безлімітне катання — це вхід без обмеження часу на льоду: ви купуєте один квиток і катаєтесь стільки, скільки захочете." },
-    { text: "Квиток діє протягом одного сеансу — одного проміжку масового катання за графіком, у який ви зайшли." },
-    { text: "Протягом сеансу можна виходити з льоду, відпочивати й повертатися без додаткової оплати." },
-    { text: "На наступний сеанс потрібен новий квиток." }
+    { text: "Безлімітне катання — це вхід без обмеження часу на льоду: ви купуєте один квиток і катаєтесь стільки, скільки хочете." },
+    { text: "Кататися можна протягом усього часу масового катання, указаного в графіку." },
+    { text: "Квиток діє на один вхід: після виходу з ковзанки зайти знову не можна." }
   ],
+  rental: [{ text: "Прокат ковзанів — безкоштовний." }],
+  tips: [
+    { text: "Одягніться тепло та зручно: одяг не має обмежувати рухи." },
+    { text: "Візьміть рукавички — вони захистять руки під час падіння." },
+    { text: "Шкарпетки краще середньої товщини: вони тримають тепло й не збиваються в ковзанах." },
+    { text: "Приходьте заздалегідь, щоб встигнути переодягнутися та взяти прокат." }
+  ],
+
   warnSched: [
     { text: "Графік може змінюватися через змагання, тренування або технічне обслуговування льоду. Актуальний розклад завжди на цій сторінці." },
     { text: "У години з позначкою «пів ковзанки» катання відбувається лише на половині льоду." },
@@ -235,7 +242,7 @@ function promoDays(p) {                      // "1,3,5" → [1,3,5]; порож�
 }
 const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim()); return m ? +m[1] * 60 + +m[2] : null; };
 function promoActiveNow(p, now) {            // чи діє акція зараз (за місцевим часом пристрою)
-  now = now || new Date();
+  now = now instanceof Date ? now : new Date();
   const wd = (now.getDay() + 6) % 7 + 1, cur = now.getHours() * 60 + now.getMinutes();
   if (!promoDays(p).includes(wd)) return false;
   const a = toMin(p.from), b = toMin(p.to);
