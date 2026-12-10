@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a2f8f">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <title>ICE ARENA — редактор</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
@@ -125,6 +126,26 @@
   .badge{font-size:10px;font-weight:800;background:var(--ice);color:var(--blue);border-radius:8px;padding:2px 7px}
   .ir1{display:flex;gap:6px;align-items:center}
 
+  /* дні тижня, час, мітка на карті */
+  .wd{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .wd label{display:flex;align-items:center;justify-content:center;min-width:38px;height:34px;padding:0 6px;border-radius:9px;background:#fff;border:1.5px solid var(--line);font-weight:800;font-size:12.5px;cursor:pointer;user-select:none}
+  .wd label:has(input:checked){background:var(--blue);color:#fff;border-color:var(--blue)}
+  .wd input{display:none}
+  .hint{font-size:11px;opacity:.65;margin:5px 2px 0;line-height:1.35}
+  .tr{display:flex;align-items:center;gap:6px;margin-top:6px}.tr span{font-size:12px;font-weight:700;opacity:.7}.tr input{margin-top:0}
+  .geo{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .geo .btn{height:36px;font-size:13px;padding:0 12px}
+  .geo small{font-size:12px;font-weight:600;opacity:.75}
+  .gm{position:fixed;inset:0;z-index:300;background:rgba(3,15,50,.78);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px 8px}
+  .gm.on{display:flex}
+  .gc{width:100%;max-width:640px;background:#f3f9ff;border-radius:18px;border:2px solid #9cc7ff;overflow:hidden}
+  .gh{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:linear-gradient(135deg,#0a2f8f,#1b5fd6);color:#fff;font-weight:900}
+  .gh button{background:rgba(255,255,255,.18);color:#fff;width:32px;height:32px;border-radius:9px;font-weight:900}
+  .gb{padding:10px}
+  .gs{display:flex;gap:6px;margin-bottom:8px}.gs input{margin:0}.gs button{flex:none;padding:0 14px;height:38px;border-radius:10px;background:var(--blue);color:#fff;font-weight:800}
+  #geoMap{height:min(52vh,420px);border-radius:12px;border:1.5px solid var(--line);background:#dbe9ff}
+  .gf{display:flex;gap:8px;margin-top:10px}.gf .btn{flex:1}
+
   /* вхід */
   #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
   #login h1{margin:0 0 4px;font-size:18px}
@@ -207,6 +228,16 @@
     <button class="btn p" id="saveBtn" type="button">✓ Зберегти</button>
   </div>
   <div id="msg"></div>
+  <div class="gm" id="geoModal"><div class="gc">
+    <div class="gh"><span>📍 Мітка на карті</span><button type="button" id="geoClose">✕</button></div>
+    <div class="gb">
+      <div class="gs"><input id="geoQ" placeholder="Знайти за адресою…"><button type="button" id="geoFind">Знайти</button></div>
+      <div id="geoMap"></div>
+      <p class="hint">Торкніться карти, щоб поставити мітку, або перетягніть її. Можна також вставити координати (їх можна скопіювати з Google Карт, довгим натиском на місце).</p>
+      <div class="gs" style="margin-top:6px"><input id="geoLL" placeholder="Координати, напр. 50.7472, 25.3254"><button type="button" id="geoApply">ОК</button></div>
+      <div class="gf"><button class="btn s" type="button" id="geoCancel">Скасувати</button><button class="btn p" type="button" id="geoSave">✓ Готово</button></div>
+    </div>
+  </div></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -508,15 +539,16 @@ const INFO = [
   { key: "unlimited", icon: "♾", title: "Що таке безлімітне катання", add: "+ Додати пункт", fields: [["text", "Пункт (як працює безліміт)", 2]] },
   { key: "warnPrices", icon: "⚠️", title: "Попередження про ціни", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "warnSched", icon: "⚠️", title: "Попередження про графік", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
-  { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", fields: [["title", "Назва акції", 1], ["text", "Опис, умови, до якого числа", 2]] },
+  { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", custom: "promo", need: ["title", "text"], fields: [["title"], ["text"], ["days"], ["from"], ["to"]] },
   { key: "events", icon: "📅", title: "Майбутні події", add: "+ Додати подію", fields: [["date", "Дата", 0, "112px"], ["title", "Назва події", 1], ["text", "Опис", 2]] },
   { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] },
-  { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", fields: [["label", "Що (Адреса, Телефон, Instagram…)", 0, "132px"], ["text", "Адреса / номер / @нік або посилання", 1]] }
+  { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", custom: "contact", need: ["text"], blank: { type: "phone" }, fields: [["type"], ["label"], ["text"], ["geo"]] }
 ];
 let info = {}; const openInfo = new Set();
 function normInfo(v) {
   const o = v || {};
   INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; });
+  o.contacts.forEach(r => { r.type = contactType(r); });
   o.prices.forEach(r => { if (r.price && !r.wk) r.wk = r.price; delete r.price; });          // старий формат цін
   if (!o.warnInit) ["warnSched", "warnPrices", "unlimited", "free"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
   return o;
@@ -526,18 +558,38 @@ async function loadInfo() {
   catch (e) { info = normInfo(null); showMsg("Не вдалося прочитати інфо: " + friendly(e)); }
   renderInfo();
 }
+function genericRow(s, row, ri) {
+  const inl = s.fields.filter(f => f[2] !== 2 && f[2] !== 3), ar = s.fields.filter(f => f[2] === 2), r2 = s.fields.filter(f => f[2] === 3);
+  const half = r2.length ? `<div class="r2">${r2.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" inputmode="decimal">`).join("")}</div>` : "";
+  const areas = ar.map(f => `<textarea data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}"${inl.length ? "" : ' style="margin-top:0;flex:1"'}>${esc(row[f[0]])}</textarea>`).join("");
+  const x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
+  return `<div class="it">` + (inl.length
+    ? `<div class="ir1">${inl.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" style="${f[3] ? "flex:none;width:" + f[3] : "flex:1"}">`).join("")}${x}</div>${half}${areas}`
+    : `<div class="ir1" style="align-items:flex-start">${areas}${x}</div>`) + `</div>`;
+}
+function customRow(s, row, ri) {
+  const at = `data-isec="${s.key}" data-ri="${ri}"`, x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
+  if (s.custom === "promo") {                                    // акція: назва, опис, дні тижня, час
+    const days = String(row.days || "").split(",").filter(Boolean);
+    return `<div class="it"><div class="ir1"><input ${at} data-f="title" placeholder="Назва акції" value="${esc(row.title)}" style="flex:1">${x}</div>
+      <textarea ${at} data-f="text" placeholder="Опис, умови">${esc(row.text)}</textarea>
+      <div class="wd">${WD.map((n, i) => `<label><input type="checkbox" ${at} data-wd="${i + 1}"${days.includes(String(i + 1)) ? " checked" : ""}>${n}</label>`).join("")}</div>
+      <p class="hint">Оберіть дні, коли діє акція. Якщо нічого не обрано — діє щодня.</p>
+      <div class="tr"><span>з</span><input type="time" ${at} data-f="from" value="${esc(row.from)}"><span>до</span><input type="time" ${at} data-f="to" value="${esc(row.to)}"></div>
+      <p class="hint">Час — необов’язково. Пусто = протягом усього дня. За цими днями й часом на сайті з’являється сповіщення «Зараз діє акція».</p></div>`;
+  }
+  const t = contactType(row), def = CONTACT_TYPES.find(c => c[0] === t) || CONTACT_TYPES[10];   // контакт: тип + значення
+  return `<div class="it"><div class="r1"><select ${at} data-f="type">${CONTACT_TYPES.map(c => `<option value="${c[0]}"${c[0] === t ? " selected" : ""}>${c[1]} ${c[2]}</option>`).join("")}</select>${x}</div>
+    ${t === "other" ? `<input ${at} data-f="label" placeholder="Назва (напр. Адміністратор)" value="${esc(row.label)}">` : ""}
+    <input ${at} data-f="text" placeholder="${esc(def[3])}" value="${esc(row.text)}" style="margin-top:6px">
+    ${t === "address" ? `<div class="geo"><button class="btn s" type="button" data-geo="${ri}">📍 ${row.geo ? "Змінити мітку на карті" : "Поставити мітку на карті"}</button><small>${row.geo ? "✓ мітку поставлено (" + esc(row.geo) + ")" : "без мітки карта покаже місце за текстом адреси"}</small>${row.geo ? `<button class="ic" type="button" data-geoclear="${ri}" style="width:32px;height:32px" aria-label="Прибрати мітку">✕</button>` : ""}</div>` : ""}</div>`;
+}
 function renderInfo() {
   $("#infoSecs").innerHTML = INFO.map(s => `
     <details class="day" data-isec="${s.key}"${openInfo.has(s.key) ? " open" : ""}>
       <summary><span class="dn" style="min-width:0">${s.icon} ${s.title}</span><span class="sm"></span><span class="badge" data-cnt="${s.key}">${info[s.key].length}</span></summary>
       <div class="body">
-        ${info[s.key].map((row, ri) => { const inl = s.fields.filter(f => f[2] !== 2 && f[2] !== 3), ar = s.fields.filter(f => f[2] === 2), r2 = s.fields.filter(f => f[2] === 3);
-          const half = r2.length ? `<div class="r2">${r2.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" inputmode="decimal">`).join("")}</div>` : "";
-          const areas = ar.map(f => `<textarea data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}"${inl.length ? "" : ' style="margin-top:0;flex:1"'}>${esc(row[f[0]])}</textarea>`).join("");
-          const x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
-          return `<div class="it">` + (inl.length
-            ? `<div class="ir1">${inl.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" style="${f[3] ? "flex:none;width:" + f[3] : "flex:1"}">`).join("")}${x}</div>${half}${areas}`
-            : `<div class="ir1" style="align-items:flex-start">${areas}${x}</div>`) + `</div>`; }).join("")}
+        ${info[s.key].map((row, ri) => s.custom ? customRow(s, row, ri) : genericRow(s, row, ri)).join("")}
         <button class="add" data-iadd="${s.key}">${s.add}</button>
       </div></details>`).join("");
 }
@@ -547,17 +599,79 @@ document.addEventListener("toggle", e => {
 }, true);
 document.addEventListener("input", e => {
   const t = e.target; if (!t.dataset || !t.dataset.isec || t.dataset.ri === undefined) return;
-  info[t.dataset.isec][+t.dataset.ri][t.dataset.f] = t.value;
+  const row = info[t.dataset.isec][+t.dataset.ri];
+  if (t.dataset.wd) {                                           // дні тижня для акції
+    const set = new Set(String(row.days || "").split(",").filter(Boolean));
+    t.checked ? set.add(t.dataset.wd) : set.delete(t.dataset.wd);
+    row.days = [...set].sort().join(","); return;
+  }
+  row[t.dataset.f] = t.value;
+  if (t.dataset.f === "type") { if (t.value !== "address") delete row.geo; renderInfo(); }          // інші поля залежать від типу
 });
 document.addEventListener("click", e => {
   const add = e.target.closest("[data-iadd]"), del = e.target.closest("[data-idel]");
-  if (add) { info[add.dataset.iadd].push({}); openInfo.add(add.dataset.iadd); renderInfo(); }
+  const geo = e.target.closest("[data-geo]"), gclr = e.target.closest("[data-geoclear]");
+  if (geo) { openGeo(+geo.dataset.geo); return; }
+  if (gclr) { delete info.contacts[+gclr.dataset.geoclear].geo; renderInfo(); return; }
+  if (add) { const sec = INFO.find(s => s.key === add.dataset.iadd); info[sec.key].push(JSON.parse(JSON.stringify(sec.blank || {}))); openInfo.add(sec.key); renderInfo(); }
   else if (del) { info[del.dataset.idel].splice(+del.dataset.ri, 1); openInfo.add(del.dataset.idel); renderInfo(); }
+});
+
+/* ---------- мітка на карті для адреси ---------- */
+let gmap = null, gmark = null, gRow = -1, gLL = null, lfLoading = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (lfLoading) return lfLoading;
+  return lfLoading = new Promise((res, rej) => { const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; s.onload = res; s.onerror = () => { lfLoading = null; rej(new Error("не вдалося завантажити карту — перевірте інтернет")); }; document.head.appendChild(s); });
+}
+function setMark(ll, move) {
+  gLL = ll; $("#geoLL").value = ll[0].toFixed(6) + ", " + ll[1].toFixed(6);
+  if (!gmap) return;
+  if (!gmark) { gmark = L.marker(ll, { draggable: true }).addTo(gmap); gmark.on("dragend", () => { const p = gmark.getLatLng(); setMark([p.lat, p.lng], false); }); }
+  else gmark.setLatLng(ll);
+  if (move) gmap.setView(ll, Math.max(gmap.getZoom(), 17));
+}
+async function geoFind() {
+  const q = $("#geoQ").value.trim(); if (!q) return;
+  try {
+    const r = await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uk&q=" + encodeURIComponent(q))).json();
+    if (r && r[0]) setMark([+r[0].lat, +r[0].lon], true); else showMsg("Адресу не знайдено — торкніться карти, щоб поставити мітку вручну");
+  } catch (e) { showMsg("Не вдалося знайти адресу: " + (e.message || e)); }
+}
+async function openGeo(ri) {
+  gRow = ri; const row = info.contacts[ri];
+  $("#geoModal").classList.add("on"); $("#geoQ").value = row.text || ""; $("#geoLL").value = row.geo || "";
+  try { await loadLeaflet(); } catch (e) { showMsg(e.message); return; }
+  L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
+  if (!gmap) {
+    gmap = L.map("geoMap").setView([49.0, 31.4], 6);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(gmap);
+    gmap.on("click", ev => setMark([ev.latlng.lat, ev.latlng.lng], false));
+  }
+  setTimeout(() => gmap.invalidateSize(), 150);
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(row.geo || "");
+  if (gmark) { gmap.removeLayer(gmark); gmark = null; } gLL = null;
+  if (m) setMark([+m[1], +m[2]], true); else if (row.text) geoFind();
+}
+const closeGeo = () => $("#geoModal").classList.remove("on");
+$("#geoClose").addEventListener("click", closeGeo); $("#geoCancel").addEventListener("click", closeGeo);
+$("#geoFind").addEventListener("click", geoFind);
+$("#geoQ").addEventListener("keydown", e => { if (e.key === "Enter") geoFind(); });
+$("#geoApply").addEventListener("click", () => {
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec($("#geoLL").value);
+  if (!m) { showMsg("Формат координат: 50.7472, 25.3254"); return; }
+  setMark([+m[1], +m[2]], true);
+});
+$("#geoSave").addEventListener("click", () => {
+  if (!gLL) { showMsg("Спершу поставте мітку на карті"); return; }
+  info.contacts[gRow].geo = gLL[0].toFixed(6) + ", " + gLL[1].toFixed(6);
+  closeGeo(); renderInfo(); showMsg("✓ Мітку поставлено — натисніть «Зберегти» внизу");
 });
 async function saveAll() {                      // зберігає і графік, і інформацію для сайту
   const btn = $("#saveBtn"), out = {};
   if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
-  INFO.forEach(s => { out[s.key] = info[s.key].filter(r => s.fields.some(f => (r[f[0]] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if ((r[f[0]] || "").trim()) o[f[0]] = r[f[0]].trim(); }); return o; }); });
+  INFO.forEach(s => { out[s.key] = info[s.key].filter(r => (s.need || s.fields.map(f => f[0])).some(k => String(r[k] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if (String(r[f[0]] || "").trim()) o[f[0]] = String(r[f[0]]).trim(); }); return o; }); });
   out.warnInit = true;
   btn.disabled = true; showMsg("Збереження…");
   const lim = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
