@@ -198,3 +198,48 @@ const INFO_DEFAULTS = {
     { text: "Ціни вказано в гривнях. Вони можуть змінюватися — актуальні ціни завжди на цій сторінці." }
   ]
 };
+
+/* ---------- Дні тижня, типи контактів ---------- */
+const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];                 // 1 = понеділок … 7 = неділя
+const CONTACT_TYPES = [                                                  // [код, іконка, назва, підказка]
+  ["address", "📍", "Адреса", "Місто, вулиця, номер будинку"],
+  ["phone", "📞", "Телефон", "+380 50 123 45 67"],
+  ["instagram", "📷", "Instagram", "@нік або посилання"],
+  ["telegram", "✈️", "Telegram", "@нік або посилання"],
+  ["facebook", "👍", "Facebook", "посилання на сторінку"],
+  ["tiktok", "🎵", "TikTok", "@нік або посилання"],
+  ["viber", "💬", "Viber", "+380 50 123 45 67"],
+  ["email", "✉️", "Email", "name@example.com"],
+  ["site", "🌐", "Сайт", "https://…"],
+  ["hours", "🕒", "Години роботи", "напр. щодня 11:00 – 22:45"],
+  ["other", "ℹ️", "Інше", "Текст або посилання"]
+];
+function contactType(r) {                    // тип контакту (для старих записів без типу — вгадуємо за назвою)
+  if (r.type) return r.type;
+  const l = String(r.label || "").toLowerCase(), v = String(r.text || "").trim();
+  if (/адрес|address/.test(l)) return "address";
+  if (/insta|інста/.test(l)) return "instagram";
+  if (/telegram|телеграм/.test(l)) return "telegram";
+  if (/facebook|фейсбук/.test(l)) return "facebook";
+  if (/tiktok|тікток|тіктік/.test(l)) return "tiktok";
+  if (/viber|вайбер/.test(l)) return "viber";
+  if (/пошта|email|e-mail|mail/.test(l)) return "email";
+  if (/годин|графік|режим|час роботи/.test(l)) return "hours";
+  if (/тел|phone|моб/.test(l) || /^\+?[\d\s()\-]{9,}$/.test(v)) return "phone";
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "email";
+  return "other";
+}
+function promoDays(p) {                      // "1,3,5" → [1,3,5]; порожньо = щодня
+  const d = String(p.days || "").split(",").map(Number).filter(n => n >= 1 && n <= 7);
+  return d.length && d.length < 7 ? d : [1, 2, 3, 4, 5, 6, 7];
+}
+const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim()); return m ? +m[1] * 60 + +m[2] : null; };
+function promoActiveNow(p, now) {            // чи діє акція зараз (за місцевим часом пристрою)
+  now = now || new Date();
+  const wd = (now.getDay() + 6) % 7 + 1, cur = now.getHours() * 60 + now.getMinutes();
+  if (!promoDays(p).includes(wd)) return false;
+  const a = toMin(p.from), b = toMin(p.to);
+  if (a === null && b === null) return true;
+  if (a !== null && b !== null) return a <= b ? (cur >= a && cur < b) : (cur >= a || cur < b);
+  return a !== null ? cur >= a : cur < b;
+}
