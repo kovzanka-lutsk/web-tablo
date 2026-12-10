@@ -141,12 +141,12 @@
     const out = [];
     const dk = DAYS[new Date().getDay()];                    // 1) картинка сьогоднішнього дня
     const day = fb.urls[dk] || await findImage(dk);
-    if (day) out.push({ url: day, sec: fb.secs && fb.secs[dk] });
+    if (day) out.push({ id: dk, url: day, sec: fb.secs && fb.secs[dk] });
     if (fb.order && fb.order.length) {                       // 2) слайди з адмінки у вибраному порядку
-      const l = fb.order.filter(id => fb.urls[id]).map(id => ({ url: fb.urls[id], sec: fb.secs && fb.secs[id] }));
+      const l = fb.order.filter(id => fb.urls[id]).map(id => ({ id, url: fb.urls[id], sec: fb.secs && fb.secs[id] }));
       if (l.length) return out.concat(l);
     }
-    for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push({ url: u }); }   // запасний варіант: файли
+    for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push({ id: "file" + n, url: u }); }   // запасний варіант: файли
     return out;
   }
   function show(url){
@@ -154,13 +154,16 @@
     layers[cur].style.backgroundImage = `url("${url}")`;
     layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0;
   }
+  let curRep;                                                // що зараз на екрані — для відмітки в адмінці
+  function report(id) { curRep = id; try { if (fb.active) firebase.database().ref("status/tv2").set({ id: String(id), ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); } catch (e) {} }
+  setInterval(() => { if (curRep !== undefined) report(curRep); }, 60000);   // «я на зв’язку»
   const secOf = t => qMs || (t && t.sec > 0 ? t.sec * 1000 : slideMs());   // свій час слайда або загальний
   async function next(){
     let wait = slideMs();
     try {
       if (pos % Math.max(list.length, 1) === 0) list = await buildList();   // список оновлюється на початку кожного кола
-      if (list.length === 1) { show(list[0].url); wait = secOf(list[0]); }
-      else if (list.length > 1){ const target = list[pos % list.length]; wait = secOf(target); storm(() => show(target.url)); }
+      if (list.length === 1) { show(list[0].url); report(list[0].id); wait = secOf(list[0]); }
+      else if (list.length > 1){ const target = list[pos % list.length]; wait = secOf(target); storm(() => { show(target.url); report(target.id); }); }
       pos++;
     } catch (e) { console.error(e); }
     setTimeout(next, wait + 300);
@@ -170,7 +173,7 @@
     if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500));
     list = await buildList();
     let wait = slideMs();
-    if (list.length) { show(list[0].url); wait = secOf(list[0]); pos = 1; }
+    if (list.length) { show(list[0].url); report(list[0].id); wait = secOf(list[0]); pos = 1; }
     setTimeout(next, wait);
   })();
 
