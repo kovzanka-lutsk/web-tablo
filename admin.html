@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a2f8f">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <title>ICE ARENA — редактор</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
@@ -146,6 +145,15 @@
   #geoMap{height:min(52vh,420px);border-radius:12px;border:1.5px solid var(--line);background:#dbe9ff}
   .gf{display:flex;gap:8px;margin-top:10px}.gf .btn{flex:1}
 
+  /* що зараз на екрані ТВ */
+  .live{font-size:12.5px;font-weight:700;margin:0 2px 10px;line-height:1.4;padding:8px 12px;border-radius:12px;background:#fff;border:1.5px solid var(--line)}
+  .live.on{color:#0d7a3f;border-color:#7be0a6;background:#effcf4}
+  .live.off{color:#8a5200;border-color:#f2d977;background:#fff8dd}
+  .tile.now .th{outline:3px solid #1ec26b;outline-offset:1px}
+  .tile.now .th::after{content:"● ЗАРАЗ";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:#1ec26b;color:#fff;font-size:9px;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap;z-index:2}
+  #graphCard.now{outline:3px solid #1ec26b;outline-offset:2px}
+  #graphCard.now::before{content:"● графік зараз на екрані";display:block;font-size:11px;font-weight:900;color:#0d7a3f;margin-bottom:6px}
+
   /* вхід */
   #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
   #login h1{margin:0 0 4px;font-size:18px}
@@ -181,7 +189,8 @@
     <!-- ТВ 1 -->
     <section id="p-tv1" class="panel">
       <div class="site" data-page="tv1.html"></div>
-      <div class="card">
+      <div class="live" id="liveTv1">…</div>
+      <div class="card" id="graphCard">
         <label class="sw"><input type="checkbox" id="graphOn" checked><span class="knob"></span><b>Показувати графік</b></label>
         <div class="time" id="graphTime" style="margin:10px 0 0"><b>⏱ Час графіка<small>скільки секунд показується графік</small></b>
           <div class="step"><button data-step="-1" data-sec="tv1:secGraph">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:secGraph" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:secGraph">+</button></div></div>
@@ -198,6 +207,7 @@
     <!-- ТВ 2 -->
     <section id="p-tv2" class="panel">
       <div class="site" data-page="tv2.html"></div>
+      <div class="live" id="liveTv2">…</div>
       <div class="card">
         <div class="time" style="margin:0"><b>⏱ Час слайда за замовчуванням<small>діє, якщо в слайда немає свого часу (під плиткою)</small></b>
           <div class="step"><button data-step="-1" data-sec="tv2:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv2:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv2:sec">+</button></div></div>
@@ -212,6 +222,15 @@
     <!-- ІНФО -->
     <section id="p-info" class="panel on">
       <div class="site" data-page="index.html"></div>
+      <div class="card" id="statusCard">
+        <b style="font-size:14px">🚦 Стан сайту та ковзанки</b>
+        <label class="sw" style="margin-top:10px"><input type="checkbox" id="stSeason" checked><span class="knob"></span><b>Сезон відкрито</b></label>
+        <input id="stSeasonMsg" placeholder="Повідомлення про сезон (напр. Відкриття — 15 листопада)" style="margin-top:8px">
+        <p class="hint">Коли сезон закрито, на сайті замість графіка показується, що ковзанка зачинена, і ховаються сповіщення про акції.</p>
+        <label class="sw" style="margin-top:12px"><input type="checkbox" id="stSite"><span class="knob"></span><b>Сайт тимчасово закрито</b></label>
+        <input id="stSiteMsg" placeholder="Повідомлення для відвідувачів (напр. Технічні роботи до 18:00)" style="margin-top:8px">
+        <p class="hint">Коли сайт закрито, відвідувачі бачать лише це повідомлення. Адмінка працює як завжди.</p>
+      </div>
       <h2 class="sh">🕒 Графік катання</h2>
       <div class="site" data-page="graph.html"></div>
       <div class="card range"><b>📅 Дати</b><input id="range" placeholder="07.12 - 13.12"></div>
@@ -257,6 +276,7 @@ function setTab(t) {
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
   document.body.classList.toggle("sched", t === "info"); document.body.dataset.tab = t;
   try { sessionStorage.setItem("tab", t); } catch (e) {}
+  if (window.__authed && (t === "tv1" || t === "tv2")) listenSlides();
   scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
@@ -289,7 +309,8 @@ firebase.auth().onAuthStateChanged(async u => {
   } catch (e) { showMsg("Не вдалося прочитати базу (" + friendly(e) + "). Показано приклад."); }
   if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
   ui();
-  listenSlides();
+  window.__authed = true;
+  if (document.body.dataset.tab === "tv1" || document.body.dataset.tab === "tv2") listenSlides();    // слайди вантажимо лише коли відкрито вкладки ТВ
   loadInfo();
 });
 function doLogin() {
@@ -380,7 +401,7 @@ const LEGACY = ["mon","tue","wed","thu","fri","sat","sun","always"];
 const sdb = () => firebase.database();
 
 function listenSlides() {
-  if (slidesBound) return; slidesBound = true;
+  if (slidesBound) return; slidesBound = true; listenLive();
   sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {}, sec: m.sec, secGraph: m.secGraph, graphOn: m.graphOn }; migrateLegacy(m); renderSlides(); showSecs(); });
   sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {}, sec: m.sec }; renderSlides(); showSecs(); });
 }
@@ -399,18 +420,19 @@ function timeBox(tv, key, sec) {
   return `<div class="tm">⏱<input type="number" inputmode="numeric" min="3" max="300" data-slsec="${tv}:${key}" value="${sec || ""}" placeholder="${def}"><span>с</span></div>`;
 }
 function tile(kind, key, m, cap, delTv) {
-  return `<div class="tile${m ? " has" : ""}"><label class="pick"><div class="th">${m ? `<img src="${m.th}">` : "+"}<span class="cap">${cap}</span></div>
+  return `<div class="tile${m ? " has" : ""}" data-sid="${delTv}:${key}"><label class="pick"><div class="th">${m ? `<img src="${m.th}">` : "+"}<span class="cap">${cap}</span></div>
     <input type="file" accept="image/*" hidden data-up="${kind}" data-key="${key}"></label>
     ${m ? `<button class="rm" data-sdel="${delTv}" data-key="${key}" aria-label="Видалити">✕</button>${timeBox(delTv, key, m.sec)}` : ""}</div>`;
 }
 function renderSlides() {
+  setTimeout(markLive, 0);
   $("#tv1").innerHTML = listHtml("tv1", meta1);
   $("#tv2d").innerHTML = SLOTS.slice(0, 7).map(([k, s, n]) => tile("tv2day", k, meta2.items[k], n, "tv2")).join("");
   $("#tv2").innerHTML = listHtml("tv2", meta2);
 }
 function listHtml(tv, meta) {
   const last = meta.order.length - 1;
-  return meta.order.map((id, i) => { const m = meta.items[id]; return `<div class="tile has">
+  return meta.order.map((id, i) => { const m = meta.items[id]; return `<div class="tile has" data-sid="${tv}:${id}">
       <div class="th">${m ? `<img src="${m.th}">` : "…"}<span class="num">№ ${i + 1}</span>
         <button class="rm" data-sdel="${tv}" data-key="${id}" aria-label="Видалити">✕</button>
         ${i > 0 ? `<button class="mv l" data-smove="-1" data-tv="${tv}" data-key="${id}" aria-label="Раніше">←</button>` : ""}
@@ -536,11 +558,13 @@ document.addEventListener("change", async e => {
 const INFO = [
   { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Категорія / послуга (напр. Дорослий)", 1], ["wk", "Будні, грн", 3], ["we", "Вихідні та святкові, грн", 3]] },
   { key: "free", icon: "🎈", title: "Безкоштовно / пільги", add: "+ Додати пункт", fields: [["text", "Напр. Діти до 6 років — безкоштовно", 2]] },
+  { key: "rental", icon: "⛸️", title: "Прокат ковзанів", add: "+ Додати пункт", fields: [["text", "Напр. Прокат ковзанів — безкоштовний", 2]] },
   { key: "unlimited", icon: "♾", title: "Що таке безлімітне катання", add: "+ Додати пункт", fields: [["text", "Пункт (як працює безліміт)", 2]] },
   { key: "warnPrices", icon: "⚠️", title: "Попередження про ціни", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "warnSched", icon: "⚠️", title: "Попередження про графік", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
   { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", custom: "promo", need: ["title", "text"], fields: [["title"], ["text"], ["days"], ["from"], ["to"]] },
   { key: "events", icon: "📅", title: "Майбутні події", add: "+ Додати подію", fields: [["date", "Дата", 0, "112px"], ["title", "Назва події", 1], ["text", "Опис", 2]] },
+  { key: "tips", icon: "🧣", title: "Корисна інформація перед візитом", add: "+ Додати пораду", fields: [["text", "Напр. Візьміть рукавички", 2]] },
   { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] },
   { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", custom: "contact", need: ["text"], blank: { type: "phone" }, fields: [["type"], ["label"], ["text"], ["geo"]] }
 ];
@@ -548,15 +572,16 @@ let info = {}; const openInfo = new Set();
 function normInfo(v) {
   const o = v || {};
   INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; });
+  o.status = o.status || {};
   o.contacts.forEach(r => { r.type = contactType(r); });
   o.prices.forEach(r => { if (r.price && !r.wk) r.wk = r.price; delete r.price; });          // старий формат цін
-  if (!o.warnInit) ["warnSched", "warnPrices", "unlimited", "free"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
+  if (!o.warnInit) ["warnSched", "warnPrices", "unlimited", "free", "rental", "tips"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
   return o;
 }
 async function loadInfo() {
   try { info = normInfo((await sdb().ref("slideMeta/info").once("value")).val()); }
   catch (e) { info = normInfo(null); showMsg("Не вдалося прочитати інфо: " + friendly(e)); }
-  renderInfo();
+  renderInfo(); syncStatus();
 }
 function genericRow(s, row, ri) {
   const inl = s.fields.filter(f => f[2] !== 2 && f[2] !== 3), ar = s.fields.filter(f => f[2] === 2), r2 = s.fields.filter(f => f[2] === 3);
@@ -620,6 +645,7 @@ document.addEventListener("click", e => {
 /* ---------- мітка на карті для адреси ---------- */
 let gmap = null, gmark = null, gRow = -1, gLL = null, lfLoading = null;
 function loadLeaflet() {
+  if (!document.getElementById("lfcss")) { const l = document.createElement("link"); l.id = "lfcss"; l.rel = "stylesheet"; l.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(l); }
   if (window.L) return Promise.resolve();
   if (lfLoading) return lfLoading;
   return lfLoading = new Promise((res, rej) => { const s = document.createElement("script");
@@ -668,10 +694,53 @@ $("#geoSave").addEventListener("click", () => {
   info.contacts[gRow].geo = gLL[0].toFixed(6) + ", " + gLL[1].toFixed(6);
   closeGeo(); renderInfo(); showMsg("✓ Мітку поставлено — натисніть «Зберегти» внизу");
 });
+
+/* ---------- стан сайту та сезону ---------- */
+function syncStatus() {
+  const s = info.status || {};
+  $("#stSeason").checked = !s.seasonClosed; $("#stSeasonMsg").value = s.seasonMsg || "";
+  $("#stSite").checked = !!s.siteClosed; $("#stSiteMsg").value = s.siteMsg || "";
+}
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.id || t.id.slice(0, 2) !== "st") return;
+  const s = info.status = info.status || {};
+  if (t.id === "stSeason") s.seasonClosed = !t.checked;
+  else if (t.id === "stSite") s.siteClosed = t.checked;
+  else if (t.id === "stSeasonMsg") s.seasonMsg = t.value;
+  else if (t.id === "stSiteMsg") s.siteMsg = t.value;
+});
+
+/* ---------- що зараз на екрані ТВ ---------- */
+const live = { tv1: null, tv2: null }; let srvOff = 0;
+const DAYN = { mon: "Понеділок", tue: "Вівторок", wed: "Середа", thu: "Четвер", fri: "П’ятниця", sat: "Субота", sun: "Неділя" };
+function markLive() {
+  document.querySelectorAll(".tile.now").forEach(e => e.classList.remove("now"));
+  const gc = $("#graphCard"); if (gc) gc.classList.remove("now");
+  const now = Date.now() + srvOff;
+  [["tv1", "ТВ 1", meta1], ["tv2", "ТВ 2", meta2]].forEach(([tv, name, meta]) => {
+    const el = $("#live" + tv.slice(0, 1).toUpperCase() + tv.slice(1)), s = live[tv]; if (!el) return;
+    if (!s || !s.ts) { el.className = "live off"; el.textContent = `${name}: ТВ ще не передавав свій стан (перевірте правила Firebase для «status» і оновіть сторінку ТВ)`; return; }
+    const age = Math.max(0, now - s.ts);
+    if (age > 150000) { el.className = "live off"; el.textContent = `○ ${name} не виходить на зв’язок — останній сигнал ${Math.round(age / 60000)} хв тому`; return; }
+    let what = "";
+    if (s.id === "graph") { what = "графік"; if (gc) gc.classList.add("now"); }
+    else if (DAYN[s.id]) what = "картинка дня (" + DAYN[s.id] + ")";
+    else { const i = meta.order.indexOf(s.id); what = i >= 0 ? `слайд № ${i + 1}` : "слайд"; }
+    document.querySelectorAll(`.tile[data-sid="${tv}:${s.id}"]`).forEach(t => t.classList.add("now"));
+    el.className = "live on"; el.textContent = `● ${name} на зв’язку · зараз на екрані: ${what}`;
+  });
+}
+function listenLive() {
+  sdb().ref(".info/serverTimeOffset").on("value", s => { srvOff = s.val() || 0; markLive(); });
+  ["tv1", "tv2"].forEach(tv => sdb().ref("status/" + tv).on("value", s => { live[tv] = s.val(); markLive(); }, () => markLive()));
+  setInterval(markLive, 20000);
+}
 async function saveAll() {                      // зберігає і графік, і інформацію для сайту
   const btn = $("#saveBtn"), out = {};
   if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
   INFO.forEach(s => { out[s.key] = info[s.key].filter(r => (s.need || s.fields.map(f => f[0])).some(k => String(r[k] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if (String(r[f[0]] || "").trim()) o[f[0]] = String(r[f[0]]).trim(); }); return o; }); });
+  const stt = info.status || {};
+  out.status = { siteClosed: !!stt.siteClosed, siteMsg: String(stt.siteMsg || "").trim(), seasonClosed: !!stt.seasonClosed, seasonMsg: String(stt.seasonMsg || "").trim() };
   out.warnInit = true;
   btn.disabled = true; showMsg("Збереження…");
   const lim = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
