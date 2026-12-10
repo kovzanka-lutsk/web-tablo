@@ -29,10 +29,14 @@
   .logo{display:flex;align-items:center;justify-content:center}
   .logo img{height:50px;width:auto;display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.7))}
   @media(max-width:720px){
-    .nv{grid-template-columns:1fr 1fr;row-gap:2px}
-    .logo{grid-column:1/-1;grid-row:1}
-    .side{grid-row:2}
-    .side a{font-size:13px;padding:6px 9px}
+    .nv{display:flex;flex-wrap:wrap;justify-content:center;gap:0 2px;padding:6px 8px 4px}
+    .side{display:contents}
+    .logo{order:-1;flex:0 0 100%}
+    .logo img{height:46px;transition:height .25s}
+    .side a{font-size:12.5px;padding:5px 8px}
+    nav.solid .logo img{height:28px}
+    nav.solid .nv{padding-top:4px}
+    html{scroll-padding-top:96px}
   }
 
   /* шапка-герой */
@@ -42,7 +46,9 @@
   .hero h1 img{width:min(560px,80vw);height:auto;display:block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 26px rgba(102,196,255,.9)) drop-shadow(0 10px 8px rgba(3,26,82,.8))}
   .hero .sub{font-size:clamp(14px,2.6vw,22px);font-weight:700;margin-top:18px;letter-spacing:.5px;text-shadow:0 2px 10px #031a52}
 
-  main{max-width:1100px;margin:-40px auto 0;padding:0 12px 20px;position:relative;z-index:2}
+  @media(max-width:720px){.hero{min-height:520px;padding:120px 16px 70px}.hero .sub{margin-top:12px}}
+  main{max-width:1100px;margin:-40px auto 0;padding:0 14px 20px;position:relative;z-index:2}
+  @media(min-width:1000px){section{padding:26px 28px}.map iframe{height:380px}}
   section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
   h2{font-size:clamp(18px,3.4vw,26px);font-weight:900;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   h2 .tag{margin-left:auto;font-size:12px;font-weight:800;color:var(--blue);background:#e3efff;border-radius:999px;padding:5px 12px}
@@ -64,6 +70,16 @@
   .tp i{font-style:normal;font-weight:700;font-size:12px;opacity:.85;margin-right:4px}
   .dc .nt{font-size:12.5px;font-weight:700;color:var(--blue);line-height:1.35}
   .dc .ev{align-self:flex-start;font-size:10.5px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:3px 9px}
+
+  @media(max-width:639px){
+    .days{gap:8px}
+    .dc{flex-direction:row}
+    .dc .dh{flex:0 0 104px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:8px 10px;font-size:12px;letter-spacing:.2px}
+    .dc .db{padding:8px 10px;gap:5px}
+    .tp{font-size:13.5px;padding:5px 7px}
+    section{padding:16px 12px}
+    h2{margin-bottom:12px}
+  }
 
   /* ціни */
   .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
@@ -104,6 +120,27 @@
   @media(min-width:760px){ol{columns:2;column-gap:36px}}
   ol li{font-size:14.5px;font-weight:600;line-height:1.55;padding:5px 0 5px 4px;break-inside:avoid;white-space:pre-line}
   ol li::marker{font-weight:900;color:var(--blue)}
+
+  /* акції: фільтр по днях, діє зараз */
+  .pf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .pf button{height:34px;min-width:44px;padding:0 12px;border-radius:999px;background:#fff;border:1.5px solid var(--line);color:var(--navy);font-weight:800;font-size:13px}
+  .pf button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .pf button.td:not(.on){border-color:var(--blue);color:var(--blue)}
+  @media(max-width:560px){.pf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-6px;padding-right:6px}.pf::-webkit-scrollbar{display:none}.pf button{flex:none;min-width:40px;padding:0 10px}}
+  .pc{position:relative}
+  .pc.live{background:linear-gradient(145deg,#e0faea,#c8f1d9);border-color:#6fcf97;box-shadow:0 0 0 3px rgba(47,191,107,.22)}
+  .lv{display:inline-block;margin-bottom:6px;font-size:11px;font-weight:900;color:#fff;background:#1a9a4f;border-radius:999px;padding:3px 10px;letter-spacing:.3px}
+  .pw{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}
+  .dchip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.65);color:#7d93bd;border:1px solid #cfe0fb}
+  .dchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .ptime{font-size:12px;font-weight:800;margin-left:4px;color:var(--navy)}
+  #promoNow{margin-bottom:14px}
+  #promoNow .pn{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 18px;margin-bottom:8px;color:#fff;background:linear-gradient(135deg,#17a057,#0d7a3f);border:2px solid #7be0a6;box-shadow:0 8px 26px rgba(0,60,30,.4)}
+  #promoNow .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:5px;box-shadow:0 0 0 0 rgba(255,255,255,.8);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+  #promoNow b{display:block;font-size:16px;font-weight:900}
+  #promoNow span{display:block;font-size:13.5px;font-weight:600;opacity:.95;margin-top:2px;line-height:1.45}
+  #promoNow em{display:block;font-style:normal;font-size:12px;font-weight:800;margin-top:4px;opacity:.9}
 
   /* контакти + карта */
   .ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
@@ -146,6 +183,7 @@
 </header>
 
 <main>
+  <div id="promoNow" style="display:none"></div>
   <div id="out"><noscript><section>Для перегляду сайту увімкніть JavaScript.</section></noscript></div>
   <div class="dev"><span>🚧</span><p>Сайт веде активне оновлення інформації, а також триває подальша розробка самого сайту — найближчим часом з’являтимуться нові розділи та можливості.</p></div>
 </main>
@@ -165,41 +203,34 @@
 
   /* ---------- контакти: посилання, дзвінок, карта ---------- */
   const enc = encodeURIComponent;
+  const isUrl = v => /^https?:\/\//i.test(v), host = v => ((v.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1] || "").toLowerCase();
+  const strip = v => v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
   function contact(r) {
-    const label = String(r.label || ""), l = label.toLowerCase(), v = String(r.text || "").trim();
-    const hasUrl = /^https?:\/\//i.test(v), host = hasUrl ? (v.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1].toLowerCase() : "";
-    const handle = v.replace(/^@/, "");
-    const o = { icon: "ℹ️", cls: "", href: "", text: v, label };
-    if (/адрес|address|де нас|місцезн/.test(l)) { Object.assign(o, { icon: "📍", cls: "mp", href: `https://www.google.com/maps/search/?api=1&query=${enc(v)}`, addr: true }); }
-    else if (/^\+?[\d\s()\-]{9,}$/.test(v)) { Object.assign(o, { icon: "📞", cls: "ph", href: "tel:" + v.replace(/[^\d+]/g, "") }); }
-    else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { Object.assign(o, { icon: "✉️", href: "mailto:" + v }); }
-    else if (hasUrl) {
-      o.href = v; o.text = v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
-      if (/instagram\.com/.test(host)) Object.assign(o, { icon: "📷", cls: "ig" });
-      else if (/(^|\.)t\.me$|telegram/.test(host)) Object.assign(o, { icon: "✈️", cls: "tg" });
-      else if (/facebook\.com|fb\.com|fb\.me/.test(host)) Object.assign(o, { icon: "👍", cls: "fb" });
-      else if (/tiktok\.com/.test(host)) Object.assign(o, { icon: "🎵", cls: "tt" });
-      else if (/youtube\.com|youtu\.be/.test(host)) Object.assign(o, { icon: "▶️", cls: "tt" });
-      else if (/google\.[a-z.]+\/maps|goo\.gl\/maps|maps\.app\.goo\.gl|maps\.apple/.test(v)) Object.assign(o, { icon: "📍", cls: "mp", map: true });
-      else o.icon = "🔗";
-    }
-    else if (/^@?[\w.]{2,}$/.test(v) && /insta|інста/.test(l)) Object.assign(o, { icon: "📷", cls: "ig", href: `https://instagram.com/${enc(handle)}`, text: "@" + handle });
-    else if (/^@?[\w.]{2,}$/.test(v) && /telegram|телеграм/.test(l)) Object.assign(o, { icon: "✈️", cls: "tg", href: `https://t.me/${enc(handle)}`, text: "@" + handle });
-    else if (/^@?[\w.]{2,}$/.test(v) && /tiktok|тікток|тіктік/.test(l)) Object.assign(o, { icon: "🎵", cls: "tt", href: `https://www.tiktok.com/@${enc(handle)}`, text: "@" + handle });
-    else if (/facebook|фейсбук/.test(l) && /^[\w.]{3,}$/.test(v)) Object.assign(o, { icon: "👍", cls: "fb", href: `https://facebook.com/${enc(v)}` });
-    else if (/viber|вайбер/.test(l) && /^\+?[\d\s()\-]{9,}$/.test(v)) Object.assign(o, { icon: "💬", cls: "ph", href: "viber://chat?number=" + enc(v.replace(/[^\d+]/g, "")) });
-    else if (/годин|графік|час роботи|режим/.test(l)) o.icon = "🕒";
+    const t = contactType(r), def = CONTACT_TYPES.find(c => c[0] === t) || CONTACT_TYPES[10];
+    const v = String(r.text || "").trim(), handle = v.replace(/^@/, "").replace(/\/$/, "");
+    const o = { icon: def[1], cls: "", href: "", text: v, label: t === "other" ? String(r.label || "") : def[2] };
+    const social = (cls, base, pre) => { o.cls = cls; if (isUrl(v)) { o.href = v; o.text = strip(v); } else if (/^@?[\w.]{2,}$/.test(v)) { o.href = base + enc(handle); o.text = (pre || "@") + handle; } };
+    if (t === "address") { const q = r.geo ? r.geo.replace(/\s+/g, "") : v; Object.assign(o, { cls: "mp", href: `https://www.google.com/maps/search/?api=1&query=${enc(q)}`, addr: true, geo: r.geo ? r.geo.replace(/\s+/g, "") : "" }); }
+    else if (t === "phone") { o.cls = "ph"; o.href = "tel:" + v.replace(/[^\d+]/g, ""); }
+    else if (t === "viber") { o.cls = "ph"; o.href = "viber://chat?number=" + enc(v.replace(/[^\d+]/g, "")); }
+    else if (t === "email") o.href = "mailto:" + v;
+    else if (t === "instagram") social("ig", "https://instagram.com/");
+    else if (t === "telegram") social("tg", "https://t.me/");
+    else if (t === "tiktok") social("tt", "https://www.tiktok.com/@");
+    else if (t === "facebook") { o.cls = "fb"; o.href = isUrl(v) ? v : (/^[\w.]{3,}$/.test(v) ? "https://facebook.com/" + enc(v) : ""); if (isUrl(v)) o.text = strip(v); }
+    else if (t === "site") { o.href = isUrl(v) ? v : (/^[\w.-]+\.[a-z]{2,}/i.test(v) ? "https://" + v : ""); o.text = strip(v); }
+    else if (t === "other") { if (isUrl(v)) { o.href = v; o.text = strip(v); o.icon = "🔗"; } else if (/^\+?[\d\s()\-]{9,}$/.test(v)) { o.href = "tel:" + v.replace(/[^\d+]/g, ""); o.icon = "📞"; } }
     return o;
   }
   function contactsHtml(rows) {
-    const cs = rows.map(contact);
-    const addr = cs.find(c => c.addr), mapLink = (cs.find(c => c.map) || {}).href;
+    const cs = rows.map(contact), addr = cs.find(c => c.addr);
     let h = `<div class="ct">${cs.map(c => {
       const inner = `<span class="ico">${c.icon}</span><span class="tx">${c.label ? `<small>${esc(c.label)}</small>` : ""}<b>${esc(c.text)}</b></span>${c.href ? '<span class="go">›</span>' : ""}`;
       return c.href ? `<a class="ci ${c.cls}" href="${esc(c.href)}"${/^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a>` : `<div class="ci ${c.cls}">${inner}</div>`;
     }).join("")}</div>`;
-    if (addr) h += `<div class="map"><iframe title="Мітка на карті" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${enc(addr.text)}&output=embed&hl=uk"></iframe>
-      <div class="mb"><a class="p" href="${esc(mapLink || addr.href)}" target="_blank" rel="noopener">📍 Відкрити на карті</a><a href="https://www.google.com/maps/dir/?api=1&destination=${enc(addr.text)}" target="_blank" rel="noopener">🧭 Прокласти маршрут</a></div></div>`;
+    if (addr) { const q = addr.geo || addr.text;
+      h += `<div class="map"><iframe title="Мітка на карті" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${enc(q)}&z=17&output=embed&hl=uk"></iframe>
+      <div class="mb"><a class="p" href="https://www.google.com/maps/search/?api=1&query=${enc(q)}" target="_blank" rel="noopener">📍 Відкрити на карті</a><a href="https://www.google.com/maps/dir/?api=1&destination=${enc(q)}" target="_blank" rel="noopener">🧭 Прокласти маршрут</a></div></div>`; }
     return h;
   }
 
@@ -221,6 +252,28 @@
     const col = (cls, lab, v) => `<div class="pcol${cls}"><small>${lab}</small><b>${priceVal(v)}</b></div>`;
     return `<div class="pcard"><div class="pn">${esc(r.name)}</div><div class="pcols${both ? "" : " one"}">${wk ? col("", "Будні", wk) : ""}${we ? col(" we", "Вихідні та святкові", we) : ""}</div></div>`;
   }
+  /* ---------- акції: дні тижня, «діє зараз» ---------- */
+  let promoDay = "all";
+  const hhmm = t => (String(t || "").match(/^\d{1,2}:\d{2}/) || [""])[0];
+  function promoWhen(p) {
+    const d = promoDays(p), every = d.length === 7;
+    const days = every ? '<span class="dchip on">щодня</span>' : WD.map((n, i) => `<span class="dchip${d.includes(i + 1) ? " on" : ""}">${n}</span>`).join("");
+    const f = hhmm(p.from), t = hhmm(p.to), time = f && t ? `${f} – ${t}` : f ? `від ${f}` : t ? `до ${t}` : "";
+    return `<div class="pw">${days}${time ? `<span class="ptime">🕒 ${time}</span>` : ""}</div>`;
+  }
+  function promoCards() {
+    const list = arr(info.promos).filter(r => r.title || r.text).filter(p => promoDay === "all" || promoDays(p).includes(+promoDay));
+    return list.length ? list.map((p, i) => `<div class="pc${promoActiveNow(p) ? " live" : ""}" data-pidx="${i}">${promoActiveNow(p) ? '<span class="lv">● діє зараз</span>' : ""}<div class="h">${esc(p.title)}</div>${p.text ? `<div class="p">${esc(p.text)}</div>` : ""}${promoWhen(p)}</div>`).join("")
+      : '<div class="pc" style="grid-column:1/-1;text-align:center;opacity:.75">На цей день акцій немає</div>';
+  }
+  function promoNowUpdate() {                                   // сповіщення «Зараз діє акція»
+    const act = arr(info.promos).filter(p => (p.title || p.text) && promoActiveNow(p)), box = $("#promoNow");
+    if (!box) return;
+    box.innerHTML = act.length ? act.slice(0, 3).map(p => { const t = hhmm(p.to);
+      return `<div class="pn"><span class="dot"></span><div><b>Зараз діє акція: ${esc(p.title)}</b>${p.text ? `<span>${esc(p.text).replace(/\n/g, " · ")}</span>` : ""}${t ? `<em>діє до ${t}</em>` : ""}</div></div>`; }).join("") : "";
+    box.style.display = act.length ? "block" : "none";
+    document.querySelectorAll("#promoGrid .pc").forEach(() => {});   // картки оновлюються разом із фільтром
+  }
   const freeBox = items => items.map(r => `<div class="free"><span>🎈</span><div>${esc(r.text)}</div></div>`).join("");
   const unlBox = items => items.length ? `<div class="unl"><h3>♾ Безлімітне катання</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
   const warnBox = (title, items) => items.length ? `<div class="warn"><h3>⚠️ ${title}</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
@@ -237,7 +290,10 @@
       ${warnBox("Зверніть увагу", d("warnPrices").filter(r => r.text))}</section>`]);
 
     const promos = arr(info.promos).filter(r => r.title || r.text);
-    if (promos.length) secs.push(["promos", "Акції", `<section id="promos"><h2>🎁 Акції</h2><div class="grid">${promos.map(r => `<div class="pc"><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div>`).join("")}</div></section>`]);
+    if (promos.length) { const wd = (new Date().getDay() + 6) % 7 + 1;
+      secs.push(["promos", "Акції", `<section id="promos"><h2>🎁 Акції</h2>
+        <div class="pf"><button type="button" data-pf="all" class="${promoDay === "all" ? "on" : ""}">Усі</button>${WD.map((n, i) => `<button type="button" data-pf="${i + 1}" class="${promoDay == i + 1 ? "on" : ""}${wd === i + 1 ? " td" : ""}">${n}</button>`).join("")}</div>
+        <div class="grid" id="promoGrid">${promoCards()}</div></section>`]); }
 
     const events = arr(info.events).filter(r => r.title || r.text || r.date);
     if (events.length) secs.push(["events", "Події", `<section id="events"><h2>📅 Майбутні події</h2><div class="grid">${events.map(r => `<div class="pc"><div class="ev2">${r.date ? `<div class="d">${esc(r.date)}</div>` : ""}<div><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div></div></div>`).join("")}</div></section>`]);
@@ -249,11 +305,15 @@
     if (cts.length) secs.push(["contacts", "Контакти", `<section id="contacts"><h2>📍 Контакти</h2>${contactsHtml(cts)}</section>`]);
 
     $("#out").innerHTML = secs.map(s => s[2]).join("");
+    promoNowUpdate();
     const half = Math.ceil(secs.length / 2), a = s => `<a href="#${s[0]}">${s[1]}</a>`;
     $("#linksL").innerHTML = secs.slice(0, half).map(a).join("");
     $("#linksR").innerHTML = secs.slice(half).map(a).join("");
   }
-  render();
+  render(); promoNowUpdate();
+  document.addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (!b) return; promoDay = b.dataset.pf;
+    document.querySelectorAll(".pf button").forEach(x => x.classList.toggle("on", x.dataset.pf === promoDay)); $("#promoGrid").innerHTML = promoCards(); });
+  setInterval(() => { promoNowUpdate(); if ($("#promoGrid")) $("#promoGrid").innerHTML = promoCards(); }, 30000);
   addEventListener("scroll", () => $("#nav").classList.toggle("solid", scrollY > 70), { passive: true });
 
   let db = null;
