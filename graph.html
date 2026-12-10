@@ -12,8 +12,7 @@
   html.idle,html.idle *{cursor:none!important}
   body{font-family:'Montserrat',Arial,sans-serif}
   #stage{position:fixed;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;-webkit-transform-origin:0 0;
-    background:url(bg.png) center/cover no-repeat,
-      radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
+          background:radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
 
   #snow{position:absolute;left:0;top:0;width:1672px;height:941px;pointer-events:none;z-index:5}
 
@@ -79,6 +78,18 @@
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
+  // надійне завантаження картинок графіка (фон і напис «КАТАННЯ»): якщо мережа підвела — пробуємо знову
+  (function () {
+    const st = document.getElementById("stage"), big = document.getElementById("big");
+    const FULL = ', radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%)';
+    function tryBg(n) { const i = new Image(); i.onload = () => { st.style.background = `url("bg.jpg${n ? "?r=" + n : ""}") center/cover no-repeat` + FULL; };
+      i.onerror = () => setTimeout(() => tryBg(n + 1), Math.min(2000 * (n + 1), 15000)); i.src = "bg.jpg" + (n ? "?r=" + n : ""); }
+    tryBg(0);
+    function tryBig(n) { big.onerror = () => setTimeout(() => tryBig(n + 1), Math.min(2000 * (n + 1), 15000)); big.src = "title.png?r=" + n; }
+    big.onerror = () => setTimeout(() => tryBig(1), 2000);
+    setInterval(() => { if (!big.complete || big.naturalWidth === 0) tryBig(Date.now()); }, 10000);   // страховка: напис не завантажився
+  })();
+
   const EXPORT = /[?&]export=1/.test(location.search); // режим для створення картинки з адмінки
   const stage = document.getElementById("stage");
   // ручне підлаштування масштабу: ?z=0.8 в адресі, або кнопки пульта ← → (або - +), Enter — скинути
