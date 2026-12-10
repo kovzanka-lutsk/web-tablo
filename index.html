@@ -10,15 +10,20 @@
 <meta property="og:description" content="Графік катання, ціни, акції та події.">
 <meta name="theme-color" content="#031a52">
 <link rel="icon" type="image/png" href="favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="bg-m.jpg" media="(max-width:720px)"><link rel="preload" as="image" href="bg.jpg" media="(min-width:721px)">
+<link rel="preload" as="image" href="ice-logo.webp" type="image/webp">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
   :root{--navy:#0a1e5a;--blue:#1c52d6;--line:#c9e0ff;--card:#f4faff}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth;scroll-padding-top:84px}
+  html{scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding-top:0}
   body{font-family:Montserrat,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--navy);background:#031a52;overflow-x:hidden}
   a{color:var(--blue)}
+  button{font:inherit;color:inherit;border:0;cursor:pointer}
+  img{max-width:100%}
 
-  /* меню: прозоре, видно лише написи; логотип по центру */
+  /* меню: прозоре; логотип з’являється лише після прокрутки */
   nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .25s,backdrop-filter .25s,box-shadow .25s}
   nav.solid{background:rgba(3,26,82,.88);backdrop-filter:blur(10px);box-shadow:0 2px 14px rgba(0,0,0,.35)}
   .nv{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:8px 12px}
@@ -26,30 +31,50 @@
   .side.l{justify-content:flex-end}.side.r{justify-content:flex-start}
   .side a{color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px;white-space:nowrap;text-shadow:0 1px 8px rgba(3,26,82,.95),0 0 3px rgba(3,26,82,.9)}
   .side a:hover{background:rgba(255,255,255,.16)}
-  .logo{display:flex;align-items:center;justify-content:center}
-  .logo img{height:50px;width:auto;display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.7))}
+  .logo{display:flex;align-items:center;justify-content:center;width:84px;opacity:0;transform:scale(.7);pointer-events:none;transition:opacity .3s,transform .3s}
+  nav.solid .logo{opacity:1;transform:none;pointer-events:auto}
+  .logo img{height:46px;width:auto;display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.7))}
   @media(max-width:720px){
     .nv{display:flex;flex-wrap:wrap;justify-content:center;gap:0 2px;padding:6px 8px 4px}
     .side{display:contents}
-    .logo{order:-1;flex:0 0 100%}
-    .logo img{height:46px;transition:height .25s}
+    .logo{order:-1;flex:0 0 100%;width:auto;height:0;overflow:hidden;transition:height .3s,opacity .3s,transform .3s}
+    nav.solid .logo{height:30px}
+    .logo img{height:28px}
     .side a{font-size:12.5px;padding:5px 8px}
-    nav.solid .logo img{height:28px}
-    nav.solid .nv{padding-top:4px}
-    html{scroll-padding-top:96px}
   }
 
-  /* шапка-герой */
-  .hero{position:relative;min-height:min(86vh,740px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:110px 16px 100px;
-    background:linear-gradient(180deg,rgba(3,26,82,.1),#031a52 98%),url(bg.png) center/cover no-repeat,#0a2f8f;color:#fff}
+  /* бокова навігація-крапки (слайди) */
+  #dots{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:45;display:flex;flex-direction:column;gap:10px}
+  #dots button{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.35);border:1.5px solid rgba(255,255,255,.8);padding:0;transition:all .25s}
+  #dots button.on{background:#fff;transform:scale(1.35);box-shadow:0 0 10px #8fd0ff}
+  @media(max-width:900px){#dots{display:none}}
+
+  /* початковий екран */
+  .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 16px 80px;scroll-snap-align:start;
+    background:linear-gradient(180deg,rgba(3,26,82,.05),#031a52 99%),url(bg.jpg) center/cover no-repeat,#0a2f8f;color:#fff}
+  @media(max-width:720px){.hero{background:linear-gradient(180deg,rgba(3,26,82,.05),#031a52 99%),url(bg-m.jpg) center/cover no-repeat,#0a2f8f}}
   .hero h1{line-height:0}
   .hero h1 img{width:min(560px,80vw);height:auto;display:block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 26px rgba(102,196,255,.9)) drop-shadow(0 10px 8px rgba(3,26,82,.8))}
   .hero .sub{font-size:clamp(14px,2.6vw,22px);font-weight:700;margin-top:18px;letter-spacing:.5px;text-shadow:0 2px 10px #031a52}
+  .sp{display:none;margin-top:16px;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;font-weight:800;font-size:13.5px;background:rgba(3,26,82,.55);border:1.5px solid rgba(160,205,255,.6);backdrop-filter:blur(6px)}
+  .sp.show{display:inline-flex}
+  .sp i{width:10px;height:10px;border-radius:50%;background:#2fe58a;box-shadow:0 0 10px #2fe58a}
+  .sp.off i{background:#ff6b6b;box-shadow:0 0 10px #ff6b6b}
+  .spm{display:none;max-width:560px;margin-top:10px;font-size:14px;font-weight:600;line-height:1.5;text-shadow:0 2px 10px #031a52}
+  .scrollhint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.6px;opacity:.85;text-align:center;text-shadow:0 2px 8px #031a52;transition:opacity .3s}
+  .scrollhint span{display:block;font-size:26px;line-height:1;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(7px)}}
 
-  @media(max-width:720px){.hero{min-height:520px;padding:120px 16px 70px}.hero .sub{margin-top:12px}}
-  main{max-width:1100px;margin:-40px auto 0;padding:0 14px 20px;position:relative;z-index:2}
+  main{max-width:1100px;margin:0 auto;padding:0 14px 10px;position:relative;z-index:2}
+
+  /* кожен розділ — «слайд» на весь екран із плавною появою */
+  .sl{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:84px 0 24px;scroll-snap-align:start}
+  @media(max-width:720px){.sl{min-height:0;padding:84px 0 12px}}
+  .sl>section{opacity:0;transform:translateY(46px) scale(.985);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+  .sl.in>section{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.sl>section{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+  section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
   @media(min-width:1000px){section{padding:26px 28px}.map iframe{height:380px}}
-  section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
   h2{font-size:clamp(18px,3.4vw,26px);font-weight:900;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   h2 .tag{margin-left:auto;font-size:12px;font-weight:800;color:var(--blue);background:#e3efff;border-radius:999px;padding:5px 12px}
 
@@ -70,7 +95,6 @@
   .tp i{font-style:normal;font-weight:700;font-size:12px;opacity:.85;margin-right:4px}
   .dc .nt{font-size:12.5px;font-weight:700;color:var(--blue);line-height:1.35}
   .dc .ev{align-self:flex-start;font-size:10.5px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:3px 9px}
-
   @media(max-width:639px){
     .days{gap:8px}
     .dc{flex-direction:row}
@@ -80,6 +104,8 @@
     section{padding:16px 12px}
     h2{margin-bottom:12px}
   }
+  .closedcard{text-align:center;padding:34px 20px}
+  .closedcard p{font-size:15px;font-weight:600;line-height:1.6;max-width:560px;margin:8px auto 0}
 
   /* ціни */
   .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
@@ -92,8 +118,10 @@
   .pcol small{font-size:10.5px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;line-height:1.25;min-height:26px;display:flex;align-items:center;justify-content:center}
   .pcol b{display:block;font-size:26px;font-weight:900;line-height:1.15;margin-top:2px}
   .pcol b em{font-style:normal;font-size:13px;font-weight:800;opacity:.7;margin-left:3px}
-  .free{margin-top:12px;display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 16px;font-weight:900;font-size:16px;color:#064d2b;background:linear-gradient(135deg,#d9f8e6,#bff0d4);border:1.5px solid #7fd6a3}
-  .free span{font-size:26px}
+  .free,.rent{margin-top:12px;display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 16px;font-weight:900;font-size:16px}
+  .free{color:#064d2b;background:linear-gradient(135deg,#d9f8e6,#bff0d4);border:1.5px solid #7fd6a3}
+  .rent{color:#0a3a7a;background:linear-gradient(135deg,#e1f1ff,#c6e2ff);border:1.5px solid #8fc2f5}
+  .free span,.rent span{font-size:26px}
   .unl{margin-top:12px;border-radius:16px;background:linear-gradient(135deg,#e6f1ff,#d6e8ff);border:1.5px solid #9cc7ff;border-left:6px solid var(--blue);padding:13px 16px}
   .unl h3{font-size:15px;font-weight:900;margin-bottom:6px}
   .unl ul{list-style:none}
@@ -107,40 +135,44 @@
   .warn li{font-size:13.5px;font-weight:600;line-height:1.5;padding:3px 0 3px 22px;position:relative;color:#4d3b00}
   .warn li::before{content:"⚠";position:absolute;left:0;top:3px;font-size:13px}
 
-  /* акції, події */
+  /* акції */
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-  .pc{border-radius:16px;padding:14px 16px;background:linear-gradient(145deg,#eaf3ff,#dbeaff);border:1.5px solid #b5d3fb}
+  .pc{position:relative;border-radius:16px;padding:14px 16px;background:linear-gradient(145deg,#eaf3ff,#dbeaff);border:1.5px solid #b5d3fb}
   .pc .h{font-weight:900;font-size:16px}
   .pc .p{margin-top:5px;font-size:14px;font-weight:500;line-height:1.55;white-space:pre-line}
-  .ev2{display:flex;gap:12px;align-items:flex-start}
-  .ev2 .d{flex:none;min-width:74px;text-align:center;background:linear-gradient(#2a68e6,#1745b8);color:#fff;border-radius:12px;padding:8px;font-weight:900;font-size:13px}
-
-  /* правила */
-  ol{padding-left:24px;columns:1}
-  @media(min-width:760px){ol{columns:2;column-gap:36px}}
-  ol li{font-size:14.5px;font-weight:600;line-height:1.55;padding:5px 0 5px 4px;break-inside:avoid;white-space:pre-line}
-  ol li::marker{font-weight:900;color:var(--blue)}
-
-  /* акції: фільтр по днях, діє зараз */
-  .pf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .pf{display:flex;flex-wrap:wrap;gap:6px}
   .pf button{height:34px;min-width:44px;padding:0 12px;border-radius:999px;background:#fff;border:1.5px solid var(--line);color:var(--navy);font-weight:800;font-size:13px}
   .pf button.on{background:var(--blue);border-color:var(--blue);color:#fff}
   .pf button.td:not(.on){border-color:var(--blue);color:var(--blue)}
-  @media(max-width:560px){.pf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-6px;padding-right:6px}.pf::-webkit-scrollbar{display:none}.pf button{flex:none;min-width:40px;padding:0 10px}}
-  .pc{position:relative}
+  .pf button.no:not(.on){background:transparent;border-style:dashed;color:#9db3d6;font-weight:700}
+  .pf button.no.td:not(.on){border-color:#c9d8f0;color:#9db3d6}
+  @media(max-width:560px){.pf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pf::-webkit-scrollbar{display:none}.pf button{flex:none;min-width:40px;padding:0 10px}}
+  .ptd{margin:10px 2px 12px;font-size:13.5px;font-weight:700}
+  .ptd b{color:var(--blue)}
   .pc.live{background:linear-gradient(145deg,#e0faea,#c8f1d9);border-color:#6fcf97;box-shadow:0 0 0 3px rgba(47,191,107,.22)}
   .lv{display:inline-block;margin-bottom:6px;font-size:11px;font-weight:900;color:#fff;background:#1a9a4f;border-radius:999px;padding:3px 10px;letter-spacing:.3px}
   .pw{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}
   .dchip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.65);color:#7d93bd;border:1px solid #cfe0fb}
   .dchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
   .ptime{font-size:12px;font-weight:800;margin-left:4px;color:var(--navy)}
-  #promoNow{margin-bottom:14px}
+  #promoNow{max-width:1100px;margin:0 auto;padding:78px 14px 0}
   #promoNow .pn{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 18px;margin-bottom:8px;color:#fff;background:linear-gradient(135deg,#17a057,#0d7a3f);border:2px solid #7be0a6;box-shadow:0 8px 26px rgba(0,60,30,.4)}
-  #promoNow .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:5px;box-shadow:0 0 0 0 rgba(255,255,255,.8);animation:pulse 1.6s infinite}
+  #promoNow .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:5px;animation:pulse 1.6s infinite}
   @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
   #promoNow b{display:block;font-size:16px;font-weight:900}
   #promoNow span{display:block;font-size:13.5px;font-weight:600;opacity:.95;margin-top:2px;line-height:1.45}
   #promoNow em{display:block;font-style:normal;font-size:12px;font-weight:800;margin-top:4px;opacity:.9}
+
+  /* події, корисне, правила */
+  .ev2{display:flex;gap:12px;align-items:flex-start}
+  .ev2 .d{flex:none;min-width:74px;text-align:center;background:linear-gradient(#2a68e6,#1745b8);color:#fff;border-radius:12px;padding:8px;font-weight:900;font-size:13px}
+  .tipg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+  .tip{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:13px 15px;background:linear-gradient(145deg,#eaf3ff,#dbeaff);border:1.5px solid #b5d3fb;font-size:14px;font-weight:600;line-height:1.5}
+  .tip i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:1px}
+  ol{padding-left:24px;columns:1}
+  @media(min-width:760px){ol{columns:2;column-gap:36px}}
+  ol li{font-size:14.5px;font-weight:600;line-height:1.55;padding:5px 0 5px 4px;break-inside:avoid;white-space:pre-line}
+  ol li::marker{font-weight:900;color:var(--blue)}
 
   /* контакти + карта */
   .ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
@@ -164,35 +196,45 @@
   .mb a{flex:1;min-width:160px;text-align:center;padding:11px 14px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
   .mb a.p{background:linear-gradient(#2a68e6,#1745b8);color:#fff;border-color:#6fa4ff}
 
-  /* примітка про розвиток сайту */
-  .dev{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 16px;margin-bottom:16px;background:rgba(244,250,255,.1);border:1.5px dashed rgba(160,205,255,.6);color:#dcecff}
+  .dev{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 16px;margin:16px 0;background:rgba(244,250,255,.1);border:1.5px dashed rgba(160,205,255,.6);color:#dcecff}
   .dev span{font-size:22px}
   .dev p{font-size:13.5px;font-weight:600;line-height:1.55}
+  footer{text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:8px 12px 34px}
   .staff{display:inline-block;margin-top:12px;color:#7fa3da;font-size:11px;font-weight:600;text-decoration:underline;opacity:.8}
   .staff:hover{opacity:1}
-  footer{text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:8px 12px 34px}
 
+  /* завантаження та режим «сайт закрито» */
+  body.wait main,body.wait footer,body.wait #promoNow{visibility:hidden}
+  #closed{display:none;min-height:100vh;min-height:100svh;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px;color:#fff;
+    background:linear-gradient(180deg,rgba(3,26,82,.35),#031a52 100%),url(bg-m.jpg) center/cover no-repeat,#0a2f8f}
+  #closed img{width:min(360px,70vw);height:auto;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 22px rgba(102,196,255,.9))}
+  #closed h2{margin:22px 0 8px;justify-content:center;font-size:clamp(22px,5vw,32px);text-shadow:0 2px 12px #031a52}
+  #closed p{max-width:520px;font-size:15px;font-weight:600;line-height:1.6;text-shadow:0 2px 10px #031a52;white-space:pre-line}
+  body.siteclosed #closed{display:flex}
+  body.siteclosed nav,body.siteclosed #dots,body.siteclosed .hero,body.siteclosed main,body.siteclosed footer,body.siteclosed #promoNow{display:none}
 </style>
 </head>
-<body>
-<nav id="nav"><div class="nv"><div class="side l" id="linksL"></div><a class="logo" href="#top" aria-label="ICE ARENA"><img src="ice-logo.png" alt="ICE ARENA"></a><div class="side r" id="linksR"></div></div></nav>
+<body class="wait">
+<nav id="nav"><div class="nv"><div class="side l" id="linksL"></div><a class="logo" href="#top" aria-label="ICE ARENA"><picture><source srcset="ice-logo-s.webp" type="image/webp"><img src="ice-logo.png" alt="ICE ARENA" width="70" height="47"></picture></a><div class="side r" id="linksR"></div></div></nav>
+<div id="dots" aria-label="Розділи сайту"></div>
 
 <header class="hero" id="top">
-  <h1><img src="ice-logo.png" alt="ICE ARENA"></h1>
+  <h1><picture><source srcset="ice-logo.webp" type="image/webp"><img src="ice-logo.png" alt="ICE ARENA" width="1000" height="673" fetchpriority="high"></picture></h1>
   <div class="sub">Льодова арена</div>
+  <div class="sp" id="seasonPill"></div>
+  <div class="spm" id="seasonMsg"></div>
+  <div class="scrollhint" id="hint">Прокрутіть вниз<span>⌄</span></div>
 </header>
 
-<main>
-  <div id="promoNow" style="display:none"></div>
-  <div id="out"><noscript><section>Для перегляду сайту увімкніть JavaScript.</section></noscript></div>
+<div id="promoNow" style="display:none"></div>
+<main id="main">
+  <div id="out"></div>
   <div class="dev"><span>🚧</span><p>Сайт веде активне оновлення інформації, а також триває подальша розробка самого сайту — найближчим часом з’являтимуться нові розділи та можливості.</p></div>
 </main>
-<footer><img src="ice-logo.png" alt="ICE ARENA" style="height:46px;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.5))">© <span id="yr"></span> ICE ARENA<br><a class="staff" href="admin.html">Вхід для персоналу</a></footer>
+<footer><img src="ice-logo-s.webp" alt="ICE ARENA" width="70" height="47" loading="lazy" style="height:46px;width:auto;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 8px rgba(120,200,255,.5))">© <span id="yr"></span> ICE ARENA<br><a class="staff" href="admin.html">Вхід для персоналу</a></footer>
 
+<div id="closed"><img src="ice-logo.webp" alt="ICE ARENA" width="1000" height="673"><h2>🔒 Сайт тимчасово закрито</h2><p id="closedMsg"></p><a class="staff" href="admin.html" style="color:#a9c8f5">Вхід для персоналу</a></div>
 
-
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
@@ -200,17 +242,17 @@
   const $ = s => document.querySelector(s);
   let sched = DEFAULT_DATA, info = {};
   const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
+  const enc = encodeURIComponent;
 
   /* ---------- контакти: посилання, дзвінок, карта ---------- */
-  const enc = encodeURIComponent;
-  const isUrl = v => /^https?:\/\//i.test(v), host = v => ((v.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1] || "").toLowerCase();
+  const isUrl = v => /^https?:\/\//i.test(v);
   const strip = v => v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
   function contact(r) {
     const t = contactType(r), def = CONTACT_TYPES.find(c => c[0] === t) || CONTACT_TYPES[10];
     const v = String(r.text || "").trim(), handle = v.replace(/^@/, "").replace(/\/$/, "");
     const o = { icon: def[1], cls: "", href: "", text: v, label: t === "other" ? String(r.label || "") : def[2] };
     const social = (cls, base, pre) => { o.cls = cls; if (isUrl(v)) { o.href = v; o.text = strip(v); } else if (/^@?[\w.]{2,}$/.test(v)) { o.href = base + enc(handle); o.text = (pre || "@") + handle; } };
-    if (t === "address") { const q = r.geo ? r.geo.replace(/\s+/g, "") : v; Object.assign(o, { cls: "mp", href: `https://www.google.com/maps/search/?api=1&query=${enc(q)}`, addr: true, geo: r.geo ? r.geo.replace(/\s+/g, "") : "" }); }
+    if (t === "address") { const g = r.geo ? String(r.geo).replace(/\s+/g, "") : ""; Object.assign(o, { cls: "mp", href: `https://www.google.com/maps/search/?api=1&query=${enc(g || v)}`, addr: true, geo: g }); }
     else if (t === "phone") { o.cls = "ph"; o.href = "tel:" + v.replace(/[^\d+]/g, ""); }
     else if (t === "viber") { o.cls = "ph"; o.href = "viber://chat?number=" + enc(v.replace(/[^\d+]/g, "")); }
     else if (t === "email") o.href = "mailto:" + v;
@@ -252,9 +294,16 @@
     const col = (cls, lab, v) => `<div class="pcol${cls}"><small>${lab}</small><b>${priceVal(v)}</b></div>`;
     return `<div class="pcard"><div class="pn">${esc(r.name)}</div><div class="pcols${both ? "" : " one"}">${wk ? col("", "Будні", wk) : ""}${we ? col(" we", "Вихідні та святкові", we) : ""}</div></div>`;
   }
+  const freeBox = items => items.map(r => `<div class="free"><span>🎈</span><div>${esc(r.text)}</div></div>`).join("");
+  const rentBox = items => items.map(r => `<div class="rent"><span>⛸️</span><div>${esc(r.text)}</div></div>`).join("");
+  const unlBox = items => items.length ? `<div class="unl"><h3>♾ Безлімітне катання</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
+  const warnBox = (title, items) => items.length ? `<div class="warn"><h3>⚠️ ${title}</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
+
   /* ---------- акції: дні тижня, «діє зараз» ---------- */
   let promoDay = "all";
   const hhmm = t => (String(t || "").match(/^\d{1,2}:\d{2}/) || [""])[0];
+  const allPromos = () => arr(info.promos).filter(r => r.title || r.text);
+  const todayNum = () => (new Date().getDay() + 6) % 7 + 1;
   function promoWhen(p) {
     const d = promoDays(p), every = d.length === 7;
     const days = every ? '<span class="dchip on">щодня</span>' : WD.map((n, i) => `<span class="dchip${d.includes(i + 1) ? " on" : ""}">${n}</span>`).join("");
@@ -262,74 +311,115 @@
     return `<div class="pw">${days}${time ? `<span class="ptime">🕒 ${time}</span>` : ""}</div>`;
   }
   function promoCards() {
-    const list = arr(info.promos).filter(r => r.title || r.text).filter(p => promoDay === "all" || promoDays(p).includes(+promoDay));
-    return list.length ? list.map((p, i) => `<div class="pc${promoActiveNow(p) ? " live" : ""}" data-pidx="${i}">${promoActiveNow(p) ? '<span class="lv">● діє зараз</span>' : ""}<div class="h">${esc(p.title)}</div>${p.text ? `<div class="p">${esc(p.text)}</div>` : ""}${promoWhen(p)}</div>`).join("")
+    const list = allPromos().filter(p => promoDay === "all" || promoDays(p).includes(+promoDay));
+    return list.length ? list.map(p => { const live = promoActiveNow(p);
+      return `<div class="pc${live ? " live" : ""}">${live ? '<span class="lv">● діє зараз</span>' : ""}<div class="h">${esc(p.title)}</div>${p.text ? `<div class="p">${esc(p.text)}</div>` : ""}${promoWhen(p)}</div>`; }).join("")
       : '<div class="pc" style="grid-column:1/-1;text-align:center;opacity:.75">На цей день акцій немає</div>';
   }
-  function promoNowUpdate() {                                   // сповіщення «Зараз діє акція»
-    const act = arr(info.promos).filter(p => (p.title || p.text) && promoActiveNow(p)), box = $("#promoNow");
-    if (!box) return;
-    box.innerHTML = act.length ? act.slice(0, 3).map(p => { const t = hhmm(p.to);
-      return `<div class="pn"><span class="dot"></span><div><b>Зараз діє акція: ${esc(p.title)}</b>${p.text ? `<span>${esc(p.text).replace(/\n/g, " · ")}</span>` : ""}${t ? `<em>діє до ${t}</em>` : ""}</div></div>`; }).join("") : "";
-    box.style.display = act.length ? "block" : "none";
-    document.querySelectorAll("#promoGrid .pc").forEach(() => {});   // картки оновлюються разом із фільтром
+  function promoPills() {                                        // дні без акцій тьмяні й не підсвічуються
+    const td = todayNum(), ps = allPromos();
+    return `<button type="button" data-pf="all" class="${promoDay === "all" ? "on" : ""}">Усі</button>` + WD.map((n, i) => {
+      const has = ps.some(p => promoDays(p).includes(i + 1));
+      return `<button type="button" data-pf="${i + 1}" class="${promoDay == i + 1 ? "on" : ""}${has ? "" : " no"}${td === i + 1 ? " td" : ""}">${n}</button>`; }).join("");
   }
-  const freeBox = items => items.map(r => `<div class="free"><span>🎈</span><div>${esc(r.text)}</div></div>`).join("");
-  const unlBox = items => items.length ? `<div class="unl"><h3>♾ Безлімітне катання</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
-  const warnBox = (title, items) => items.length ? `<div class="warn"><h3>⚠️ ${title}</h3><ul>${items.map(r => `<li>${esc(r.text)}</li>`).join("")}</ul></div>` : "";
+  function promoToday() {
+    const td = todayNum(), ps = allPromos().filter(p => promoDays(p).includes(td));
+    return ps.length ? `Сьогодні (${WD[td - 1]}): <b>${ps.map(p => esc(p.title || "акція")).join(", ")}</b>` : `Сьогодні (${WD[td - 1]}) акцій немає`;
+  }
+  function promoNowUpdate() {                                    // сповіщення «Зараз діє акція»
+    const box = $("#promoNow"), closed = (info.status || {}).seasonClosed;
+    const act = closed ? [] : allPromos().filter(p => promoActiveNow(p));
+    box.innerHTML = act.slice(0, 3).map(p => { const t = hhmm(p.to);
+      return `<div class="pn"><span class="dot"></span><div><b>Зараз діє акція: ${esc(p.title)}</b>${p.text ? `<span>${esc(p.text).replace(/\n/g, " · ")}</span>` : ""}${t ? `<em>діє до ${t}</em>` : ""}</div></div>`; }).join("");
+    box.style.display = act.length ? "block" : "none";
+  }
 
+  /* ---------- побудова сторінки ---------- */
+  const seen = new Set();
   function render() {
-    const secs = [];
-    const days = sched.days || [], ti = days.length === 7 ? (new Date().getDay() + 6) % 7 : -1;
+    const st = info.status || {}, secs = [];
+    document.body.classList.toggle("siteclosed", !!st.siteClosed);
+    $("#closedMsg").textContent = st.siteMsg || "Ми оновлюємо сайт. Будь ласка, зайдіть пізніше.";
+    const sp = $("#seasonPill"), spm = $("#seasonMsg");
+    sp.className = "sp show" + (st.seasonClosed ? " off" : ""); sp.innerHTML = `<i></i>${st.seasonClosed ? "Ковзанка зачинена — сезон завершено" : "Сезон відкрито"}`;
+    spm.textContent = st.seasonClosed ? (st.seasonMsg || "") : ""; spm.style.display = st.seasonClosed && st.seasonMsg ? "block" : "none";
+
+    const days = sched.days || [], ti = days.length === 7 ? todayNum() - 1 : -1;
     const d = k => info.warnInit ? arr(info[k]) : (INFO_DEFAULTS[k] || []);
-    secs.push(["schedule", "Графік", `<section id="schedule"><h2>🕒 Графік катання <span class="tag">${esc(sched.range || "")}</span></h2><div class="days">${days.map((x, i) => dayHtml(x, i === ti)).join("")}</div>${warnBox("Зверніть увагу", d("warnSched").filter(r => r.text))}</section>`]);
+    if (st.seasonClosed) secs.push(["schedule", "Графік", `<section class="closedcard"><h2 style="justify-content:center">🔒 Ковзанка зачинена</h2><p>${esc(st.seasonMsg || "Сезон завершено. Слідкуйте за оновленнями — повідомимо про відкриття нового сезону.")}</p></section>`]);
+    else secs.push(["schedule", "Графік", `<section><h2>🕒 Графік катання <span class="tag">${esc(sched.range || "")}</span></h2><div class="days">${days.map((x, i) => dayHtml(x, i === ti)).join("")}</div>${warnBox("Зверніть увагу", d("warnSched").filter(r => r.text))}</section>`]);
 
     const prices = arr(info.prices).filter(r => r.name || r.wk || r.we || r.price);
-    if (prices.length) secs.push(["prices", "Ціни", `<section id="prices"><h2>💰 Ціни</h2>
-      <div class="pg">${prices.map(priceCard).join("")}</div>${freeBox(d("free").filter(r => r.text))}${unlBox(d("unlimited").filter(r => r.text))}
+    if (prices.length) secs.push(["prices", "Ціни", `<section><h2>💰 Ціни</h2>
+      <div class="pg">${prices.map(priceCard).join("")}</div>${freeBox(d("free").filter(r => r.text))}${rentBox(d("rental").filter(r => r.text))}${unlBox(d("unlimited").filter(r => r.text))}
       ${warnBox("Зверніть увагу", d("warnPrices").filter(r => r.text))}</section>`]);
 
-    const promos = arr(info.promos).filter(r => r.title || r.text);
-    if (promos.length) { const wd = (new Date().getDay() + 6) % 7 + 1;
-      secs.push(["promos", "Акції", `<section id="promos"><h2>🎁 Акції</h2>
-        <div class="pf"><button type="button" data-pf="all" class="${promoDay === "all" ? "on" : ""}">Усі</button>${WD.map((n, i) => `<button type="button" data-pf="${i + 1}" class="${promoDay == i + 1 ? "on" : ""}${wd === i + 1 ? " td" : ""}">${n}</button>`).join("")}</div>
-        <div class="grid" id="promoGrid">${promoCards()}</div></section>`]); }
+    if (allPromos().length) secs.push(["promos", "Акції", `<section><h2>🎁 Акції</h2>
+        <div class="pf" id="promoPills">${promoPills()}</div><p class="ptd" id="promoToday">${promoToday()}</p>
+        <div class="grid" id="promoGrid">${promoCards()}</div></section>`]);
 
     const events = arr(info.events).filter(r => r.title || r.text || r.date);
-    if (events.length) secs.push(["events", "Події", `<section id="events"><h2>📅 Майбутні події</h2><div class="grid">${events.map(r => `<div class="pc"><div class="ev2">${r.date ? `<div class="d">${esc(r.date)}</div>` : ""}<div><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div></div></div>`).join("")}</div></section>`]);
+    if (events.length) secs.push(["events", "Події", `<section><h2>📅 Майбутні події</h2><div class="grid">${events.map(r => `<div class="pc"><div class="ev2">${r.date ? `<div class="d">${esc(r.date)}</div>` : ""}<div><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div></div></div>`).join("")}</div></section>`]);
+
+    const tips = d("tips").filter(r => r.text);
+    if (tips.length) secs.push(["tips", "Корисне", `<section><h2>🧣 Корисна інформація перед візитом</h2><div class="tipg">${tips.map(r => `<div class="tip"><i>✓</i><div>${esc(r.text)}</div></div>`).join("")}</div></section>`]);
 
     const rules = arr(info.rules).filter(r => r.text);
-    if (rules.length) secs.push(["rules", "Правила", `<section id="rules"><h2>📋 Правила поведінки</h2><ol>${rules.map(r => `<li>${esc(r.text)}</li>`).join("")}</ol></section>`]);
+    if (rules.length) secs.push(["rules", "Правила", `<section><h2>📋 Правила поведінки</h2><ol>${rules.map(r => `<li>${esc(r.text)}</li>`).join("")}</ol></section>`]);
 
     const cts = arr(info.contacts).filter(r => r.text);
-    if (cts.length) secs.push(["contacts", "Контакти", `<section id="contacts"><h2>📍 Контакти</h2>${contactsHtml(cts)}</section>`]);
+    if (cts.length) secs.push(["contacts", "Контакти", `<section><h2>📍 Контакти</h2>${contactsHtml(cts)}</section>`]);
 
-    $("#out").innerHTML = secs.map(s => s[2]).join("");
-    promoNowUpdate();
+    $("#out").innerHTML = secs.map(s => `<div class="sl${seen.has(s[0]) ? " in" : ""}" id="${s[0]}">${s[2]}</div>`).join("");
     const half = Math.ceil(secs.length / 2), a = s => `<a href="#${s[0]}">${s[1]}</a>`;
     $("#linksL").innerHTML = secs.slice(0, half).map(a).join("");
     $("#linksR").innerHTML = secs.slice(half).map(a).join("");
+    $("#dots").innerHTML = [["top", "Початок"], ...secs].map(s => `<button type="button" data-go="${s[0]}" aria-label="${esc(s[1])}" title="${esc(s[1])}"></button>`).join("");
+    promoNowUpdate(); observe();
   }
-  render(); promoNowUpdate();
-  document.addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (!b) return; promoDay = b.dataset.pf;
-    document.querySelectorAll(".pf button").forEach(x => x.classList.toggle("on", x.dataset.pf === promoDay)); $("#promoGrid").innerHTML = promoCards(); });
-  setInterval(() => { promoNowUpdate(); if ($("#promoGrid")) $("#promoGrid").innerHTML = promoCards(); }, 30000);
-  addEventListener("scroll", () => $("#nav").classList.toggle("solid", scrollY > 70), { passive: true });
 
-  let db = null;
-  try {
-    if (window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.includes("ВСТАВТЕ")) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.database();
-      db.ref("schedule").on("value", s => { if (s.val() && s.val().days) { sched = s.val(); render(); } });
-      db.ref("slideMeta/info").on("value", s => { info = s.val() || {}; render(); });
-    }
-  } catch (e) { console.error(e); }
+  /* ---------- слайд-прокрутка: поява розділів і активна крапка ---------- */
+  let io = null, io2 = null;
+  function observe() {
+    if (!("IntersectionObserver" in window)) { document.querySelectorAll(".sl").forEach(e => e.classList.add("in")); return; }
+    if (io) io.disconnect(); if (io2) io2.disconnect();
+    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); seen.add(e.target.id); io.unobserve(e.target); } }), { threshold: .08 });
+    document.querySelectorAll(".sl:not(.in)").forEach(e => io.observe(e));
+    io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll("#dots button").forEach(b => b.classList.toggle("on", b.dataset.go === e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+    io2.observe($("#top")); document.querySelectorAll(".sl").forEach(e => io2.observe(e));
+  }
+  document.addEventListener("click", e => {
+    const g = e.target.closest("[data-go]"); if (g) { const t = document.getElementById(g.dataset.go); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const b = e.target.closest("[data-pf]"); if (!b) return;
+    promoDay = b.dataset.pf; document.querySelectorAll("#promoPills button").forEach(x => x.classList.toggle("on", x.dataset.pf === promoDay)); $("#promoGrid").innerHTML = promoCards();
+  });
+  addEventListener("scroll", () => { const y = scrollY; $("#nav").classList.toggle("solid", y > 70); $("#hint").style.opacity = y > 40 ? 0 : .85; }, { passive: true });
+  setInterval(() => { promoNowUpdate(); if ($("#promoGrid")) { $("#promoGrid").innerHTML = promoCards(); $("#promoPills").innerHTML = promoPills(); $("#promoToday").innerHTML = promoToday(); } }, 30000);
 
+  /* ---------- швидке завантаження даних: без Firebase SDK, з кешем ---------- */
+  const DB = (window.FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL && !String(FIREBASE_CONFIG.apiKey).includes("ВСТАВТЕ")) ? FIREBASE_CONFIG.databaseURL.replace(/\/$/, "") : "";
+  const CK = "ia_cache_v2";
+  const ready = () => document.body.classList.remove("wait");
+  let cached = false;
+  try { const c = JSON.parse(localStorage.getItem(CK) || "null"); if (c) { if (c.sched && c.sched.days) sched = c.sched; info = c.info || {}; cached = true; } } catch (e) {}
+  render(); if (cached || !DB) ready(); else setTimeout(ready, 2500);
+  const get = p => fetch(`${DB}/${p}.json`, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  async function pull() {
+    if (!DB) return;
+    try {
+      const [s, i] = await Promise.all([get("schedule"), get("slideMeta/info")]);
+      if (s && s.days) sched = s; info = i || {};
+      try { localStorage.setItem(CK, JSON.stringify({ sched, info })); } catch (e) {}
+      render();
+    } catch (e) { console.error(e); }
+    ready();
+  }
+  pull(); setInterval(pull, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
 </script>
 
 <script>
-  // легкий сніг поверх сторінки
+  // легкий сніг поверх сторінки (на слабких пристроях — менше)
   (function () {
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const cv = document.createElement("canvas");
@@ -341,14 +431,16 @@
     g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(255,255,255,.95)"); g.addColorStop(.62, "rgba(150,205,255,.55)"); g.addColorStop(1, "rgba(120,190,255,0)");
     sc.fillStyle = g; sc.fillRect(0, 0, 32, 32);
     const mk = r => { const d = Math.random(); return { x: Math.random() * W, y: r ? Math.random() * H : -20, s: 7 + d * 18, v: 30 + d * 70, a: .5 + d * .5, p: Math.random() * 6.28, w: .4 + Math.random() * .8, sw: 12 + d * 26 }; };
-    function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; f = Array.from({ length: Math.min(110, Math.round(W * H / 14000) + 30) }, () => mk(true)); }
+    function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; f = Array.from({ length: Math.min(90, Math.round(W * H / 16000) + 24) }, () => mk(true)); }
     addEventListener("resize", size); size();
     let last = performance.now();
     (function tick(now) {
-      const dt = Math.min((now - last) / 1000, .1); last = now; ctx.clearRect(0, 0, W, H);
-      for (let i = 0; i < f.length; i++) { const o = f[i]; o.y += o.v * dt; o.p += o.w * dt; if (o.y > H + 20) { f[i] = mk(false); continue; }
-        ctx.globalAlpha = o.a; ctx.drawImage(spr, o.x + Math.sin(o.p) * o.sw - o.s / 2, o.y - o.s / 2, o.s, o.s); }
-      ctx.globalAlpha = 1; requestAnimationFrame(tick);
+      const dt = Math.min((now - last) / 1000, .1); last = now;
+      if (!document.hidden) { ctx.clearRect(0, 0, W, H);
+        for (let i = 0; i < f.length; i++) { const o = f[i]; o.y += o.v * dt; o.p += o.w * dt; if (o.y > H + 20) { f[i] = mk(false); continue; }
+          ctx.globalAlpha = o.a; ctx.drawImage(spr, o.x + Math.sin(o.p) * o.sw - o.s / 2, o.y - o.s / 2, o.s, o.s); }
+        ctx.globalAlpha = 1; }
+      requestAnimationFrame(tick);
     })(last);
   })();
 </script>
