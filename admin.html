@@ -38,6 +38,7 @@
   .btn.s{background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
   .btn:disabled{opacity:.55}
   .note{font-size:12px;opacity:.75;margin:0 2px 8px;line-height:1.4}
+  h2.sh{margin:14px 2px 8px}
   h2{font-size:14px;font-weight:800;margin:14px 2px 6px;display:flex;align-items:center;gap:6px}
 
   /* дати */
@@ -149,25 +150,13 @@
       ICE ARENA <small>редактор</small>
     </div>
     <div class="tabs">
-      <button class="tab on" data-tab="sched">Графік</button>
+      <button class="tab on" data-tab="info">Сайт</button>
       <button class="tab" data-tab="tv1">ТВ 1</button>
       <button class="tab" data-tab="tv2">ТВ 2</button>
-      <button class="tab" data-tab="info">Сайт</button>
     </div>
   </header>
 
   <main>
-    <!-- ГРАФІК -->
-    <section id="p-sched" class="panel on">
-      <div class="site" data-page="graph.html"></div>
-      <div class="card">
-        <b style="font-size:14px">✎ Графік редагується на сайті</b>
-        <p class="note" style="margin:6px 0 10px">Відкрийте сайт, увійдіть (знизу сторінки «Вхід для персоналу») і натисніть «✎ Редагувати» біля графіка. Зміни одразу з’являються на сайті та на ТВ.</p>
-        <a class="btn p" id="editOnSite" href="index.html#edit" target="_blank" rel="noopener" style="text-decoration:none">Редагувати графік на сайті ↗</a>
-        <button class="btn s" id="pngBtn" type="button" style="width:100%;margin-top:8px">⬇ Завантажити графік як картинку (PNG)</button>
-      </div>
-    </section>
-
     <!-- ТВ 1 -->
     <section id="p-tv1" class="panel">
       <div class="site" data-page="tv1.html"></div>
@@ -200,14 +189,21 @@
     </section>
 
     <!-- ІНФО -->
-    <section id="p-info" class="panel">
+    <section id="p-info" class="panel on">
       <div class="site" data-page="index.html"></div>
-      <p class="note">Вміст сайту ICE ARENA. Графік катання береться автоматично з вкладки «Графік». Тексти про безлімітне катання та попередження — готові приклади, перевірте й виправте під себе. Після змін натисніть «Зберегти».</p>
+      <h2 class="sh">🕒 Графік катання</h2>
+      <div class="site" data-page="graph.html"></div>
+      <div class="card range"><b>📅 Дати</b><input id="range" placeholder="07.12 - 13.12"></div>
+      <div id="days"></div>
+      <button class="reset" id="resetSched" type="button">Скинути до стандартного графіка</button>
+      <h2 class="sh">📄 Інформація на сайті</h2>
+      <p class="note">Усе редагування інформації на сайті ведеться лише тут, у цій вкладці; внизу натисніть «Зберегти». Тексти про безлімітне катання та попередження — готові приклади, перевірте й виправте під себе. Після змін натисніть «Зберегти».</p>
       <div id="infoSecs"></div>
     </section>
   </main>
 
   <div id="bar">
+    <button class="btn s" id="pngBtn" type="button">⬇ PNG</button>
     <button class="btn p" id="saveBtn" type="button">✓ Зберегти</button>
   </div>
   <div id="msg"></div>
@@ -225,6 +221,7 @@ let data = null, ref = null;
 
 /* ---------- вкладки ---------- */
 function setTab(t) {
+  if (t === "sched") t = "info";
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
   document.body.classList.toggle("sched", t === "info"); document.body.dataset.tab = t;
@@ -232,7 +229,7 @@ function setTab(t) {
   scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
-try { setTab(sessionStorage.getItem("tab") || "sched"); } catch (e) { setTab("sched"); }
+try { setTab(sessionStorage.getItem("tab") || "info"); } catch (e) { setTab("info"); }
 
 /* ---------- повідомлення ---------- */
 let msgTimer;
@@ -260,6 +257,7 @@ firebase.auth().onAuthStateChanged(async u => {
     if (s.val()) data = s.val();
   } catch (e) { showMsg("Не вдалося прочитати базу (" + friendly(e) + "). Показано приклад."); }
   if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
+  ui();
   listenSlides();
   loadInfo();
 });
@@ -268,7 +266,62 @@ function doLogin() {
     .catch(e => $("#lmsg").textContent = "Помилка входу: " + e.message);
 }
 
-/* ---------- графік: лише завантаження PNG (редагується на сайті) ---------- */
+
+/* ---------- графік катання (редагування тут) ---------- */
+const openDays = new Set();
+const sumText = d => (d.items || []).map(i => i.t || "").filter(Boolean).join("  ·  ") || "—";
+function ui() {
+  $("#range").value = data.range || "";
+  $("#days").innerHTML = data.days.map((d, di) => `
+    <details class="day" data-day="${di}"${openDays.has(di) ? " open" : ""}>
+      <summary><span class="dn" data-sn="${di}">${esc(d.name)}</span><span class="sm" data-sm="${di}">${esc(sumText(d))}</span>${d.title ? '<span class="ev">подія</span>' : ""}</summary>
+      <div class="body">
+        <input data-d="${di}" data-f="name" value="${esc(d.name)}" placeholder="Назва дня" style="font-weight:800">
+        <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…) — порожньо, якщо немає" value="${esc(d.title)}">
+        ${(d.items || []).map((it, ii) => `
+          <div class="it" data-kind="${esc(it.k || "time")}">
+            <div class="r1">
+              <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${(it.k || "time") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+              <label class="chip" title="З нового рядка"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}>↵ рядок</label>
+              <button class="ic" data-act="del" data-d="${di}" data-i="${ii}" aria-label="Видалити">✕</button>
+            </div>
+            <div class="r2">
+              <input class="lab" data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис (Змагання:)" value="${esc(it.l)}">
+              <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
+            </div>
+          </div>`).join("")}
+        <button class="add" data-act="add" data-d="${di}">+ Додати блок</button>
+      </div>
+    </details>`).join("");
+}
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.dataset || d.dataset.day === undefined) return;
+  d.open ? openDays.add(+d.dataset.day) : openDays.delete(+d.dataset.day);
+}, true);
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "range") { if (data) data.range = t.value; return; }
+  if (t.dataset.d === undefined || !data) return;
+  const di = +t.dataset.d, d = data.days[di], v = t.type === "checkbox" ? t.checked : t.value;
+  if (t.dataset.i === undefined) {
+    d[t.dataset.f] = v;
+    if (t.dataset.f === "name") { const n = document.querySelector(`[data-sn="${di}"]`); if (n) n.textContent = v; }
+  } else {
+    d.items = d.items || [];
+    const it = d.items[+t.dataset.i]; it[t.dataset.f] = v;
+    if (t.dataset.f === "k") { t.closest(".it").dataset.kind = v; if (v === "time" || v === "note") it.l = ""; }
+  }
+  const sm = document.querySelector(`[data-sm="${di}"]`); if (sm) sm.textContent = sumText(d);
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || !data) return;
+  const di = +b.dataset.d, d = data.days[di]; d.items = d.items || []; openDays.add(di);
+  if (b.dataset.act === "add") d.items.push({ k: "time", t: "" });
+  if (b.dataset.act === "del") d.items.splice(+b.dataset.i, 1);
+  ui();
+});
+$("#resetSched").addEventListener("click", () => { if (confirm("Скинути до стандартного графіка?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } });
+
 async function exportPng() {
   const btn = $("#pngBtn");
   if (!data || !data.days) { showMsg("Немає даних — оновіть сторінку"); return; }
@@ -287,7 +340,7 @@ async function exportPng() {
   btn.disabled = false;
 }
 $("#pngBtn").addEventListener("click", exportPng);
-$("#saveBtn").addEventListener("click", saveInfo);
+$("#saveBtn").addEventListener("click", saveAll);
 
 /* ---------------- Слайди ---------------- */
 const SLOTS = [["mon","Пн","Понеділок"],["tue","Вт","Вівторок"],["wed","Ср","Середа"],["thu","Чт","Четвер"],["fri","Пт","П’ятниця"],["sat","Сб","Субота"],["sun","Нд","Неділя"],["always","★","Постійна"]];
@@ -501,14 +554,18 @@ document.addEventListener("click", e => {
   if (add) { info[add.dataset.iadd].push({}); openInfo.add(add.dataset.iadd); renderInfo(); }
   else if (del) { info[del.dataset.idel].splice(+del.dataset.ri, 1); openInfo.add(del.dataset.idel); renderInfo(); }
 });
-async function saveInfo() {
+async function saveAll() {                      // зберігає і графік, і інформацію для сайту
   const btn = $("#saveBtn"), out = {};
+  if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
   INFO.forEach(s => { out[s.key] = info[s.key].filter(r => s.fields.some(f => (r[f[0]] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if ((r[f[0]] || "").trim()) o[f[0]] = r[f[0]].trim(); }); return o; }); });
   out.warnInit = true;
   btn.disabled = true; showMsg("Збереження…");
+  const lim = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
   try {
-    await Promise.race([sdb().ref("slideMeta/info").set(out), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
-    info = normInfo(JSON.parse(JSON.stringify(out))); renderInfo(); showMsg("✓ Інформацію збережено");
+    await lim(ref.set(JSON.parse(JSON.stringify(data))));
+    await lim(sdb().ref("slideMeta/info").set(out));
+    info = normInfo(JSON.parse(JSON.stringify(out))); renderInfo();
+    showMsg("✓ Збережено — сайт і ТВ оновляться за кілька секунд");
   } catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
   btn.disabled = false;
 }
