@@ -12,8 +12,7 @@
   html.idle,html.idle *{cursor:none!important}
   body{font-family:'Montserrat',Arial,sans-serif}
   #stage{position:fixed;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;-webkit-transform-origin:0 0;
-    background:url(bg.png) center/cover no-repeat,
-      radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
+          background:radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%);overflow:hidden}
 
   #stage{transition:opacity .4s ease}
   .slide{position:fixed;left:0;top:0;width:100%;height:100%;background:#031a52 center/contain no-repeat;opacity:0;transition:opacity .4s ease;pointer-events:none;z-index:10}
@@ -136,6 +135,18 @@
 })();
 </script>
 <script>
+  // надійне завантаження картинок графіка (фон і напис «КАТАННЯ»): якщо мережа підвела — пробуємо знову
+  (function () {
+    const st = document.getElementById("stage"), big = document.getElementById("big");
+    const FULL = ', radial-gradient(ellipse at 50% 0%,#1b5fd6 0%,#0a2f8f 45%,#041a57 100%)';
+    function tryBg(n) { const i = new Image(); i.onload = () => { st.style.background = `url("bg.jpg${n ? "?r=" + n : ""}") center/cover no-repeat` + FULL; };
+      i.onerror = () => setTimeout(() => tryBg(n + 1), Math.min(2000 * (n + 1), 15000)); i.src = "bg.jpg" + (n ? "?r=" + n : ""); }
+    tryBg(0);
+    function tryBig(n) { big.onerror = () => setTimeout(() => tryBig(n + 1), Math.min(2000 * (n + 1), 15000)); big.src = "title.png?r=" + n; }
+    big.onerror = () => setTimeout(() => tryBig(1), 2000);
+    setInterval(() => { if (!big.complete || big.naturalWidth === 0) tryBig(Date.now()); }, 10000);   // страховка: напис не завантажився
+  })();
+
   const EXPORT = /[?&]export=1/.test(location.search); // режим для створення картинки з адмінки
   const stage = document.getElementById("stage");
   // ручне підлаштування масштабу: ?z=0.8 в адресі, або кнопки пульта ← → (або - +), Enter — скинути
@@ -251,11 +262,11 @@
     }
     async function getList(){                               // слайди з адмінки, інакше — файли slides/1, 2, 3 …
       if (fb.order && fb.order.length){
-        const l = fb.order.filter(id => fb.urls[id]).map(id => ({ url: fb.urls[id], sec: fb.secs && fb.secs[id] }));
+        const l = fb.order.filter(id => fb.urls[id]).map(id => ({ id, url: fb.urls[id], sec: fb.secs && fb.secs[id] }));
         if (l.length) return l;
       }
       const out = [];
-      for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push({ url: u }); }
+      for (let n = 1; n <= 60; n++){ const u = await findImage(n); if (!u) break; out.push({ id: "file" + n, url: u }); }
       return out;
     }
     function show(url){
@@ -264,6 +275,9 @@
       layers[cur].style.backgroundImage = `url("${url}")`;
       layers[cur].style.opacity = 1; layers[1-cur].style.opacity = 0; stage.style.opacity = 0;
     }
+    let curRep;                                              // що зараз на екрані — для відмітки в адмінці
+    function report(id) { curRep = id; try { if (fb.active) firebase.database().ref("status/tv1").set({ id: String(id), ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); } catch (e) {} }
+    setInterval(() => { if (curRep !== undefined) report(curRep); }, 60000);   // «я на зв’язку»
     const secOf = t => qMs || (t && t.sec > 0 ? t.sec * 1000 : slideMs());   // свій час слайда або загальний
     async function next(first){
       let wait = graphMs();
@@ -274,8 +288,8 @@
         const target = first ? seq[0] : seq[++pos % seq.length];
         wait = target ? secOf(target) : graphMs();
         if (first && fb.active) wait = Math.max(500, wait - 1500);        // 1,5 с вже пройшло на очікування налаштувань
-        const url = target ? target.url : null;
-        if (first || seq.length === 1) show(url); else storm(() => show(url));
+        const url = target ? target.url : null, rid = target ? target.id : "graph";
+        if (first || seq.length === 1) { show(url); report(rid); } else storm(() => { show(url); report(rid); });
       } catch (e) { console.error(e); }
       setTimeout(next, wait + 300);
     }
