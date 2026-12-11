@@ -190,6 +190,8 @@
     <section id="p-tv1" class="panel">
       <div class="site" data-page="tv1.html"></div>
       <div class="live" id="liveTv1">…</div>
+      <div class="card"><label class="sw"><input type="checkbox" class="syncsw" checked><span class="knob"></span><b>Синхронізувати ТВ</b></label>
+        <p class="hint">Слайди змінюються за спільним годинником, тому ТВ 1 і ТВ 2 перемикаються одночасно. Для цього задайте однаковий час слайда на обох ТВ. Якщо вимкнути — кожен ТВ рахує час сам.</p></div>
       <div class="card" id="graphCard">
         <label class="sw"><input type="checkbox" id="graphOn" checked><span class="knob"></span><b>Показувати графік</b></label>
         <div class="time" id="graphTime" style="margin:10px 0 0"><b>⏱ Час графіка<small>скільки секунд показується графік</small></b>
@@ -208,6 +210,8 @@
     <section id="p-tv2" class="panel">
       <div class="site" data-page="tv2.html"></div>
       <div class="live" id="liveTv2">…</div>
+      <div class="card"><label class="sw"><input type="checkbox" class="syncsw" checked><span class="knob"></span><b>Синхронізувати ТВ</b></label>
+        <p class="hint">Слайди змінюються за спільним годинником, тому ТВ 1 і ТВ 2 перемикаються одночасно. Для цього задайте однаковий час слайда на обох ТВ. Якщо вимкнути — кожен ТВ рахує час сам.</p></div>
       <div class="card">
         <div class="time" style="margin:0"><b>⏱ Час слайда за замовчуванням<small>діє, якщо в слайда немає свого часу (під плиткою)</small></b>
           <div class="step"><button data-step="-1" data-sec="tv2:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv2:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv2:sec">+</button></div></div>
@@ -402,6 +406,7 @@ const sdb = () => firebase.database();
 
 function listenSlides() {
   if (slidesBound) return; slidesBound = true; listenLive();
+  sdb().ref("slideMeta/syncOn").on("value", s => { const on = s.val() !== false; document.querySelectorAll(".syncsw").forEach(c => c.checked = on); });
   sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {}, sec: m.sec, secGraph: m.secGraph, graphOn: m.graphOn }; migrateLegacy(m); renderSlides(); showSecs(); });
   sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {}, sec: m.sec }; renderSlides(); showSecs(); });
 }
@@ -538,6 +543,11 @@ document.addEventListener("change", e => {
   const [tv, f] = i.dataset.secin.split(":"); i.value = saveSec(tv, f, i.value);
 });
 document.addEventListener("change", async e => {
+  if (e.target.classList && e.target.classList.contains("syncsw")) {
+    const on = e.target.checked; document.querySelectorAll(".syncsw").forEach(c => c.checked = on);
+    try { await sdb().ref("slideMeta/syncOn").set(on); showMsg(on ? "✓ ТВ синхронізовано" : "✓ Синхронізацію вимкнено"); } catch (err) { showMsg("Помилка: " + friendly(err)); }
+    return;
+  }
   const g = e.target.closest("#graphOn");
   if (g) {
     $("#graphTime").style.opacity = g.checked ? 1 : .4; meta1.graphOn = g.checked;
