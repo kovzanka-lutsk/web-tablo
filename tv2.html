@@ -158,23 +158,35 @@
   function report(id) { curRep = id; try { if (fb.active) firebase.database().ref("status/tv2").set({ id: String(id), ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); } catch (e) {} }
   setInterval(() => { if (curRep !== undefined) report(curRep); }, 60000);   // «я на зв’язку»
   const secOf = t => qMs || (t && t.sec > 0 ? t.sec * 1000 : slideMs());   // свій час слайда або загальний
-  async function next(){
-    let wait = slideMs();
+  // ---- спільний годинник: що показувати, залежить від часу, тож ТВ перемикаються одночасно ----
+  let off = 0, syncOn = true; const t0 = Date.now();
+  try { if (fb.active) { const d = firebase.database();
+    d.ref(".info/serverTimeOffset").on("value", s => { off = s.val() || 0; });
+    d.ref("slideMeta/syncOn").on("value", s => { syncOn = s.val() !== false; }); } } catch (e) {}
+  const clock = () => syncOn ? Date.now() + off : Date.now() - t0;
+  let shownId, timer;
+  async function tick() {
+    let wait = 1000;
     try {
-      if (pos % Math.max(list.length, 1) === 0) list = await buildList();   // список оновлюється на початку кожного кола
-      if (list.length === 1) { show(list[0].url); report(list[0].id); wait = secOf(list[0]); }
-      else if (list.length > 1){ const target = list[pos % list.length]; wait = secOf(target); storm(() => { show(target.url); report(target.id); }); }
-      pos++;
+      list = await buildList();                                           // картинка дня + слайди зі списку
+      if (list.length) {
+        const durs = list.map(t => secOf(t) + 300);
+        const C = durs.reduce((x, y) => x + y, 0), p = clock() % C;
+        let acc = 0, idx = 0;
+        for (let i = 0; i < durs.length; i++) { if (p < acc + durs[i]) { idx = i; break; } acc += durs[i]; }
+        wait = Math.max(150, acc + durs[idx] - p);
+        const target = list[idx];
+        if (target.id !== shownId) {
+          const first = shownId === undefined || list.length === 1; shownId = target.id;
+          if (first) { show(target.url); report(target.id); } else storm(() => { show(target.url); report(target.id); });
+        }
+      }
     } catch (e) { console.error(e); }
-    setTimeout(next, wait + 300);
+    clearTimeout(timer); timer = setTimeout(tick, wait);
   }
-  // перший слайд — одразу, без снігопаду
   (async () => {
     if (fb.active && fb.order === null) await new Promise(r => setTimeout(r, 2500));
-    list = await buildList();
-    let wait = slideMs();
-    if (list.length) { show(list[0].url); report(list[0].id); wait = secOf(list[0]); pos = 1; }
-    setTimeout(next, wait);
+    tick();
   })();
 
   // мишка ховається після 3 секунд бездіяльності
