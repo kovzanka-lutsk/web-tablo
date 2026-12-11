@@ -17,7 +17,7 @@
 <style>
   :root{--navy:#0a1e5a;--blue:#1c52d6;--line:#c9e0ff;--card:#f4faff}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-snap-type:y proximity;scroll-padding-top:0}
+  html{scroll-snap-type:y mandatory;scroll-padding-top:0}
   body{font-family:Montserrat,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--navy);background:#031a52;overflow-x:hidden}
   a{color:var(--blue)}
   button{font:inherit;color:inherit;border:0;cursor:pointer}
@@ -52,14 +52,14 @@
   #dots button.on{background:#fff;transform:scale(1.35);box-shadow:0 0 10px #8fd0ff}
   @media(max-width:900px){#dots{display:none}}
 
-  /* фон-паралакс: рухається, збільшується й темнішає під час прокрутки */
+  /* статичний фон: стоїть на місці, слайди проїжджають поверх нього */
   #bgfx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#031a52}
-  #bgfx .bgimg{position:absolute;left:-8%;top:-8%;width:116%;height:116%;background:url(bg.jpg) center/cover no-repeat;will-change:transform;transform:translate3d(0,0,0) scale(1.03)}
-  #bgfx .bgshade{position:absolute;inset:0;background:#031a52;opacity:.1;will-change:opacity}
+  #bgfx .bgimg{position:absolute;inset:0;background:url(bg.jpg) center/cover no-repeat}
+  #bgfx .bgshade{position:absolute;inset:0;background:#031a52;opacity:.3}
   @media(max-width:720px){#bgfx .bgimg{background-image:url(bg-m.jpg)}}
 
   /* початковий екран */
-  .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 16px 80px;scroll-snap-align:start;z-index:1;color:#fff}
+  .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 16px 80px;scroll-snap-align:start;scroll-snap-stop:always;z-index:1;color:#fff}
   .hc{display:flex;flex-direction:column;align-items:center;will-change:transform,opacity}
   .hero h1{line-height:0}
   .hero h1 img{width:min(560px,80vw);height:auto;display:block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 26px rgba(102,196,255,.9)) drop-shadow(0 10px 8px rgba(3,26,82,.8))}
@@ -76,9 +76,9 @@
   main{max-width:1100px;margin:0 auto;padding:0 14px 10px;position:relative;z-index:2}
 
   /* кожен розділ — «слайд» на весь екран із плавною появою */
-  .sl{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:84px 0 24px;scroll-snap-align:start}
-  @media(max-width:720px){.sl{min-height:0;padding:84px 0 12px}}
-  .sl>section{opacity:0;transform:translateY(22px);transition:opacity .22s ease-out,transform .22s ease-out}
+  .sl{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:84px 0 24px;scroll-snap-align:start;scroll-snap-stop:always}
+  @media(max-width:720px){.sl{padding:78px 0 14px}}
+  .sl>section{opacity:0;transform:translateY(44px) scale(.97);transition:opacity .26s ease-out,transform .3s cubic-bezier(.2,.9,.25,1)}
   .sl.in>section{opacity:1;transform:none}
   @media(prefers-reduced-motion:reduce){.sl>section{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
   section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
@@ -174,7 +174,7 @@
   .dchip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.65);color:#7d93bd;border:1px solid #cfe0fb}
   .dchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
   .ptime{font-size:12px;font-weight:800;margin-left:4px;color:var(--navy)}
-  #promoNow{max-width:1100px;margin:0 auto;padding:78px 14px 0;position:relative;z-index:2}
+  #promoNow{margin:0 0 12px}
   #promoNow .pn{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 18px;margin-bottom:8px;color:#fff;background:linear-gradient(135deg,#17a057,#0d7a3f);border:2px solid #7be0a6;box-shadow:0 8px 26px rgba(0,60,30,.4)}
   #promoNow .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:5px;animation:pulse 1.6s infinite}
   @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
@@ -218,7 +218,7 @@
   .dev{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 16px;margin:16px 0;background:rgba(244,250,255,.1);border:1.5px dashed rgba(160,205,255,.6);color:#dcecff}
   .dev span{font-size:22px}
   .dev p{font-size:13.5px;font-weight:600;line-height:1.55}
-  footer{position:relative;z-index:2;text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:8px 12px 34px}
+  footer{scroll-snap-align:end;position:relative;z-index:2;text-align:center;color:#a9c8f5;font-size:12px;font-weight:600;padding:8px 12px 34px}
   .staff{display:inline-block;margin-top:12px;color:#7fa3da;font-size:11px;font-weight:600;text-decoration:underline;opacity:.8}
   .staff:hover{opacity:1}
 
@@ -230,7 +230,7 @@
   #closed h2{margin:22px 0 8px;justify-content:center;font-size:clamp(22px,5vw,32px);text-shadow:0 2px 12px #031a52}
   #closed p{max-width:520px;font-size:15px;font-weight:600;line-height:1.6;text-shadow:0 2px 10px #031a52;white-space:pre-line}
   body.siteclosed #closed{display:flex}
-  body.siteclosed nav,body.siteclosed #dots,body.siteclosed .hero,body.siteclosed main,body.siteclosed footer,body.siteclosed #promoNow{display:none}
+  body.siteclosed nav,body.siteclosed #dots,body.siteclosed .hero,body.siteclosed main,body.siteclosed footer,body.siteclosed #promoNow{display:none!important}
 </style>
 </head>
 <body class="wait">
@@ -248,7 +248,6 @@
   <div class="scrollhint" id="hint">Прокрутіть вниз<span>⌄</span></div>
 </header>
 
-<div id="promoNow" style="display:none"></div>
 <main id="main">
   <div id="out"></div>
   <div class="dev"><span>🚧</span><p>Сайт веде активне оновлення інформації, а також триває подальша розробка самого сайту — найближчим часом з’являтимуться нові розділи та можливості.</p></div>
@@ -360,7 +359,7 @@
     return ps.length ? `Сьогодні (${WD[td - 1]}): <b>${ps.map(p => esc(p.title || "акція")).join(", ")}</b>` : `Сьогодні (${WD[td - 1]}) акцій немає`;
   }
   function promoNowUpdate() {                                    // сповіщення «Зараз діє акція»
-    const box = $("#promoNow"), closed = (info.status || {}).seasonClosed;
+    const box = $("#promoNow"), st = info.status || {}, closed = st.seasonClosed || st.siteClosed;
     const act = closed ? [] : allPromos().filter(p => promoActiveNow(p));
     box.innerHTML = act.slice(0, 3).map(p => { const t = hhmm(p.to);
       return `<div class="pn"><span class="dot"></span><div><b>Зараз діє акція: ${esc(p.title)}</b>${p.text ? `<span>${esc(p.text).replace(/\n/g, " · ")}</span>` : ""}${t ? `<em>діє до ${t}</em>` : ""}</div></div>`; }).join("");
@@ -369,20 +368,33 @@
 
   /* ---------- побудова сторінки ---------- */
   const seen = new Set();
+  const MON = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+  function seasonDate(s) {                                       // "2026-11-15" → { text: "15 листопада 2026", days: кількість днів до дати }
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    return { text: `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== t0.getFullYear() ? " " + d.getFullYear() : ""}`, days: Math.round((d - t0) / 864e5) };
+  }
   function render() {
     const st = info.status || {}, secs = [];
     document.body.classList.toggle("siteclosed", !!st.siteClosed);
     $("#closedMsg").textContent = st.siteMsg || "Ми оновлюємо сайт. Будь ласка, зайдіть пізніше.";
     const sp = $("#seasonPill"), spm = $("#seasonMsg");
-    sp.className = "sp show" + (st.seasonClosed ? " off" : ""); sp.innerHTML = `<i></i>${st.seasonClosed ? "Ковзанка зачинена — сезон завершено" : "Сезон відкрито"}`;
-    spm.textContent = st.seasonClosed ? (st.seasonMsg || "") : ""; spm.style.display = st.seasonClosed && st.seasonMsg ? "block" : "none";
+    const sd = seasonDate(st.seasonDate);
+    sp.className = "sp show" + (st.seasonClosed ? " off" : "");
+    sp.innerHTML = `<i></i>${st.seasonClosed ? "Ковзанка зачинена — сезон завершено" : "Ми вже працюємо"}`;
+    let line = "";
+    if (st.seasonClosed) {
+      if (sd) line = `Відкриття сезону: ${sd.text}` + (sd.days > 1 ? ` (через ${sd.days} дн.)` : sd.days === 1 ? " (завтра)" : sd.days === 0 ? " (сьогодні)" : "");
+      if (st.seasonMsg) line += (line ? "\n" : "") + st.seasonMsg;
+    } else if (sd && sd.days <= 0) line = `Сезон відкрито з ${sd.text}`;
+    spm.textContent = line; spm.style.display = line ? "block" : "none"; spm.style.whiteSpace = "pre-line";
 
     const days = sched.days || [], ri = rangeInfo(sched.range);
     const ti = days.length !== 7 ? -1 : ri ? (ri.state === "active" ? Math.min(6, Math.floor((new Date().setHours(0, 0, 0, 0) - ri.a) / 864e5)) : -1) : todayNum() - 1;
     const dateOf = i => ri && days.length === 7 ? dm(new Date(ri.a.getFullYear(), ri.a.getMonth(), ri.a.getDate() + i)) : "";
     const chip = !ri ? "" : ri.state === "active" ? '<span class="rc ok">● діє зараз</span>' : ri.state === "soon" ? `<span class="rc soon">діє з ${dm(ri.a)}</span>` : '<span class="rc end">цей графік завершився — очікуйте оновлення</span>';
     const d = k => info.warnInit ? arr(info[k]) : (INFO_DEFAULTS[k] || []);
-    if (st.seasonClosed) secs.push(["schedule", "Графік", `<section class="closedcard"><h2 style="justify-content:center">🔒 Ковзанка зачинена</h2><p>${esc(st.seasonMsg || "Сезон завершено. Слідкуйте за оновленнями — повідомимо про відкриття нового сезону.")}</p></section>`]);
+    if (st.seasonClosed) secs.push(["schedule", "Графік", `<section class="closedcard"><h2 style="justify-content:center">🔒 Ковзанка зачинена</h2><p>${sd ? `<b>Відкриття сезону: ${esc(sd.text)}</b><br>` : ""}${esc(st.seasonMsg || "Сезон завершено. Слідкуйте за оновленнями — повідомимо про відкриття нового сезону.")}</p></section>`]);
     else secs.push(["schedule", "Графік", `<section><h2>🕒 Графік катання</h2><div class="rng"><div class="rd">📅 ${esc(String(sched.range || "").replace(/\s*-\s*/, " – "))}</div><div class="rt"><b>Графік діє лише на ці дати</b>Зазвичай це один тиждень, далі розклад оновлюється — слідкуйте за змінами.</div>${chip}</div><div class="days">${days.map((x, i) => dayHtml(x, i === ti, dateOf(i))).join("")}</div>${warnBox("Зверніть увагу", d("warnSched").filter(r => r.text))}</section>`]);
 
     const prices = arr(info.prices).filter(r => r.name || r.wk || r.we || r.price);
@@ -406,7 +418,7 @@
     const cts = arr(info.contacts).filter(r => r.text);
     if (cts.length) secs.push(["contacts", "Контакти", `<section><h2>📍 Контакти</h2>${contactsHtml(cts)}</section>`]);
 
-    $("#out").innerHTML = secs.map(s => `<div class="sl${seen.has(s[0]) ? " in" : ""}" id="${s[0]}">${s[2]}</div>`).join("");
+    $("#out").innerHTML = secs.map(s => `<div class="sl${seen.has(s[0]) ? " in" : ""}" id="${s[0]}">${s[0] === "schedule" ? '<div id="promoNow" style="display:none"></div>' : ""}${s[2]}</div>`).join("");
     const half = Math.ceil(secs.length / 2), a = s => `<a href="#${s[0]}">${s[1]}</a>`;
     $("#linksL").innerHTML = secs.slice(0, half).map(a).join("");
     $("#linksR").innerHTML = secs.slice(half).map(a).join("");
@@ -425,18 +437,72 @@
     io2.observe($("#top")); document.querySelectorAll(".sl").forEach(e => io2.observe(e));
   }
   document.addEventListener("click", e => {
-    const g = e.target.closest("[data-go]"); if (g) { const t = document.getElementById(g.dataset.go); if (t) t.scrollIntoView({ behavior: "instant", block: "start" }); return; }
+    const g = e.target.closest("[data-go]") || e.target.closest("nav a[href^='#']");
+    if (g) { const id = g.dataset.go || g.getAttribute("href").slice(1), t = document.getElementById(id); if (t) { e.preventDefault(); jumpTo(t); } return; }
     const b = e.target.closest("[data-pf]"); if (!b) return;
     promoDay = b.dataset.pf; document.querySelectorAll("#promoPills button").forEach(x => x.classList.toggle("on", x.dataset.pf === promoDay)); $("#promoGrid").innerHTML = promoCards();
   });
-  const bgi = $("#bgfx .bgimg"), bgs = $("#bgfx .bgshade"), hc = $("#hc"); let ticking = false;
+  /* ---------- сторінка гортається слайдами: один рух колеса / свайп / клавіша = наступний слайд (~0,25 с) ---------- */
+  const root = document.documentElement;
+  root.style.scrollSnapType = "none";                            // слайдами керує скрипт
+  const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let busy = false, lastJump = 0, lastWheel = 0;
+  const slides = () => [$("#top"), ...document.querySelectorAll(".sl"), document.querySelector("footer")].filter(Boolean);
+  const topOf = el => Math.round(el.getBoundingClientRect().top + scrollY);
+  const maxY = () => Math.max(0, root.scrollHeight - innerHeight);
+  const curIdx = () => { const y = scrollY + 8, s = slides(); let i = 0; s.forEach((el, k) => { if (topOf(el) <= y) i = k; }); return i; };
+  function animateTo(y1, done) {
+    y1 = Math.max(0, Math.min(maxY(), Math.round(y1)));
+    const y0 = scrollY; if (Math.abs(y1 - y0) < 2) { if (done) done(); return; }
+    busy = true; const t0 = performance.now(), D = REDUCED ? 1 : 260;
+    (function f(now) { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); scrollTo(0, y0 + (y1 - y0) * e);
+      if (k < 1) requestAnimationFrame(f); else { busy = false; lastJump = performance.now(); if (done) done(); } })(t0);
+  }
+  function jumpTo(el) { animateTo(el.id === "top" ? 0 : topOf(el)); }
+  function canScrollInside(dir) {                                // довгий слайд (вищий за екран) спершу гортається звичайно
+    const el = slides()[curIdx()], t = topOf(el), H = el.offsetHeight;
+    return dir > 0 ? scrollY + innerHeight < t + H - 6 : scrollY > t + 6;
+  }
+  function go(dir) {                                             // dir: 1 — наступний слайд, -1 — попередній
+    const s = slides(), i = curIdx(), j = Math.max(0, Math.min(s.length - 1, i + dir)); if (j === i) return;
+    const el = s[j], t = topOf(el), H = el.offsetHeight;
+    animateTo(dir > 0 || el.tagName === "FOOTER" ? (el.tagName === "FOOTER" ? maxY() : t) : (H > innerHeight ? t + H - innerHeight : t));
+  }
+  addEventListener("wheel", e => {
+    if (e.ctrlKey || document.body.classList.contains("siteclosed")) return;
+    const now = performance.now(), dt = now - lastWheel; lastWheel = now;
+    if (Math.abs(e.deltaY) < 4) return;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    if (busy || now - lastJump < 380 || (now - lastJump < 1400 && dt < 90)) { e.preventDefault(); return; }   // не реагуємо на «інерцію» тачпада
+    if (canScrollInside(dir)) return;
+    e.preventDefault(); go(dir);
+  }, { passive: false });
+  let ty = 0, tmoved = false;
+  addEventListener("touchstart", e => { ty = e.touches[0].clientY; tmoved = false; }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (document.body.classList.contains("siteclosed")) return;
+    const dy = ty - e.touches[0].clientY, dir = dy > 0 ? 1 : -1;
+    if (Math.abs(dy) > 8 && (busy || !canScrollInside(dir))) { tmoved = true; if (e.cancelable) e.preventDefault(); }   // блокуємо звичайну прокрутку, коли слайд закінчився
+  }, { passive: false });
+  addEventListener("touchend", e => {
+    const dy = ty - e.changedTouches[0].clientY;
+    if (tmoved && !busy && Math.abs(dy) > 42) go(dy > 0 ? 1 : -1);
+    tmoved = false;
+  }, { passive: true });
+  addEventListener("keydown", e => {
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key, down = ["ArrowDown", "PageDown", " "].includes(k) && !e.shiftKey, up = ["ArrowUp", "PageUp"].includes(k) || (k === " " && e.shiftKey);
+    if (k === "Home") { e.preventDefault(); animateTo(0); return; }
+    if (k === "End") { e.preventDefault(); animateTo(maxY()); return; }
+    if (!down && !up) return;
+    const dir = down ? 1 : -1; if (canScrollInside(dir) && !busy) return;
+    e.preventDefault(); if (!busy) go(dir);
+  });
+  let ticking = false;
   function onScroll() {
     ticking = false;
-    const y = scrollY, vh = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - vh), p = Math.min(1, y / max);
+    const y = scrollY;
     $("#nav").classList.toggle("solid", y > 70); $("#hint").style.opacity = y > 40 ? 0 : .85;
-    bgi.style.transform = `translate3d(${(Math.sin(p * 6.2832) * 2.2).toFixed(2)}%,${(-p * 5).toFixed(2)}%,0) scale(${(1.03 + p * .2).toFixed(3)})`;   // фон дрейфує й збільшується
-    bgs.style.opacity = (.1 + p * .5).toFixed(3);                                                                                          // і поступово темнішає
-    if (y < vh * 1.2) { hc.style.transform = `translate3d(0,${(y * .3).toFixed(1)}px,0)`; hc.style.opacity = Math.max(0, 1 - y / (vh * .75)).toFixed(3); }
   }
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   addEventListener("resize", onScroll); onScroll();
