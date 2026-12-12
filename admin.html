@@ -1,275 +1,803 @@
-const SNOW = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M24 3v42M5.8 13.5l36.4 21M5.8 34.5l36.4-21"/><path d="M24 10l-5-5M24 10l5-5M24 38l-5 5M24 38l5 5M10 17l-7-1M10 17l2-7M38 31l7 1M38 31l-2 7M10 31l-7 1M10 31l2 7M38 17l7-1M38 17l-2-7"/></svg>';
-const DEFAULT_DATA = {
-  range: "07.12 - 13.12",
-  days: [
-    { name: "ПОНЕДІЛОК", title: "", items: [{ k: "time", t: "11:00 - 17:45 | 21:30 - 22:45" }] },
-    { name: "ВІВТОРОК", title: "", items: [{ k: "time", t: "11:00 - 19:00" }, { k: "note", t: "(17:45 - 19:00 пів ковзанки)" }, { k: "time", t: "21:45 - 22:45" }] },
-    { name: "СЕРЕДА", title: "", items: [{ k: "time", t: "11:00 - 17:45" }] },
-    { name: "ЧЕТВЕР", title: "", items: [{ k: "time", t: "11:00 - 19:00" }, { k: "note", t: "(17:45 - 19:00 пів ковзанки)" }, { k: "time", t: "21:45 - 22:45" }] },
-    { name: "П’ЯТНИЦЯ", title: "", items: [{ k: "time", t: "11:00 - 20:45 | 21:45 - 22:45" }] },
-    { name: "СУБОТА", title: "", items: [{ k: "time", t: "14:45 - 22:45" }] },
-    { name: "НЕДІЛЯ", title: "", items: [{ k: "time", t: "12:00 - 22:45" }] }
-  ]
-};
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2f8f">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>ICE ARENA — редактор</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+  :root{--navy:#0a1e5a;--blue:#1c52d6;--ice:#e8f3ff;--line:#c9e0ff;--red:#e24b4b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Montserrat,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;color:var(--navy);
+    background:linear-gradient(#dcecff,#f3f9ff 240px) fixed;padding-bottom:30px}
+  body.sched{padding-bottom:128px}
 
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /* шапка */
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0a2f8f,#1b5fd6);color:#fff;padding:10px 14px 0;
+    box-shadow:0 4px 18px rgba(10,47,143,.35)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;letter-spacing:.3px}
+  .brand .bl{width:30px;height:30px;border-radius:8px;box-shadow:0 0 10px rgba(143,208,255,.7)}
+  .brand small{margin-left:auto;font-weight:600;font-size:11px;opacity:.75}
+  .tabs{display:flex;gap:4px;margin-top:9px}
+  .tab{flex:1;border:0;background:rgba(255,255,255,.12);color:#dcecff;font:inherit;font-weight:700;padding:9px 4px;border-radius:12px 12px 0 0;cursor:pointer}
+  .tab.on{background:#f3f9ff;color:var(--navy)}
+  main{padding:12px;max-width:720px;margin:0 auto}
+  .panel{display:none}.panel.on{display:block}
+
+  /* поля */
+  input,select,button{font:inherit;color:var(--navy)}
+  input[type=text],input:not([type]),input[type=email],input[type=password],select{
+    width:100%;height:38px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:none}
+  input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(28,82,214,.15)}
+  button{border:0;cursor:pointer}
+  .card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;box-shadow:0 2px 8px rgba(10,47,143,.06)}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:12px;font-weight:800;padding:0 14px}
+  .btn.p{background:linear-gradient(#2a68e6,#1745b8);color:#fff;box-shadow:0 3px 10px rgba(28,82,214,.4)}
+  .btn.s{background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
+  .btn:disabled{opacity:.55}
+  .note{font-size:12px;opacity:.75;margin:0 2px 8px;line-height:1.4}
+  h2.sh{margin:14px 2px 8px}
+  h2{font-size:14px;font-weight:800;margin:14px 2px 6px;display:flex;align-items:center;gap:6px}
+
+  /* дати */
+  .range{display:flex;align-items:center;gap:8px}
+  .range b{font-size:12px;white-space:nowrap;opacity:.7}
+  .range input{font-weight:800;font-size:16px;text-align:center}
+
+  /* дні */
+  details.day{background:#fff;border:1.5px solid var(--line);border-radius:14px;margin-bottom:6px;overflow:hidden}
+  details.day[open]{border-color:#7fb0f5;box-shadow:0 3px 12px rgba(28,82,214,.12)}
+  summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary .dn{font-weight:900;font-size:13px;min-width:92px}
+  summary .sm{flex:1;font-size:12px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  summary .ev{font-size:10px;font-weight:800;background:#ffe9a8;color:#7a5a00;border-radius:8px;padding:2px 6px}
+  summary::after{content:"›";font-size:20px;line-height:1;transition:transform .2s;opacity:.5}
+  details[open] summary::after{transform:rotate(90deg)}
+  .body{padding:0 10px 10px;border-top:1px dashed var(--line)}
+  .body>input{margin-top:8px}
+  .it{background:var(--ice);border-radius:10px;padding:6px;margin-top:6px}
+  .r1{display:flex;gap:6px;align-items:center}
+  .r2{display:flex;gap:6px;margin-top:6px}
+  .r2 .lab{flex:0 0 38%}
+  .it[data-kind=time] .lab,.it[data-kind=note] .lab{display:none}
+  .chip{flex:none;display:flex;align-items:center;gap:4px;height:38px;padding:0 9px;background:#fff;border:1.5px solid var(--line);border-radius:10px;font-weight:800;font-size:12px;white-space:nowrap}
+  .chip input{margin:0;width:16px;height:16px}
+  .ic{flex:none;width:38px;height:38px;border-radius:10px;background:#ffe3e3;color:var(--red);font-weight:900}
+  .add{margin-top:8px;width:100%;height:36px;border-radius:10px;background:#fff;border:1.5px dashed #7fb0f5;color:var(--blue);font-weight:800}
+  .reset{display:block;margin:14px auto 0;background:none;color:var(--navy);opacity:.55;font-size:12px;text-decoration:underline}
+
+  /* слайди */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .tile{position:relative}
+  .tile label.pick{display:block;cursor:pointer}
+  .th{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#dfeeff;border:1.5px dashed #9cc7ff;display:flex;align-items:center;justify-content:center;color:#6f95d6;font-size:22px;font-weight:700}
+  .tile.has .th{border:1.5px solid #7fb0f5}
+  .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cap{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(5,20,70,.85));color:#fff;font-size:10px;font-weight:800;padding:10px 5px 3px;text-align:center}
+  .tile:not(.has) .cap{background:none;color:var(--navy);opacity:.7}
+  .rm{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(226,75,75,.95);color:#fff;font-size:12px;font-weight:900;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .mv{position:absolute;bottom:3px;width:24px;height:22px;border-radius:7px;background:rgba(255,255,255,.92);font-weight:900;font-size:13px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .mv.l{left:3px}.mv.r{right:3px}
+  .num{position:absolute;top:3px;left:3px;background:rgba(10,30,90,.85);color:#fff;border-radius:7px;padding:1px 6px;font-size:10px;font-weight:800}
+  .addtile .th{font-size:28px;color:var(--blue);background:#f3f9ff}
+
+  /* панель знизу і повідомлення */
+  #bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);
+    backdrop-filter:blur(8px);border-top:1.5px solid var(--line);gap:8px}
+  body.sched #bar{display:flex}
+  #bar .btn{flex:1}#bar .btn.s{flex:0 0 38%}
+  #msg{position:fixed;left:12px;right:12px;bottom:76px;z-index:40;background:var(--navy);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+  #msg.show{opacity:1}
+  body:not(.sched) #msg{bottom:16px}
+
+  /* посилання на сайт і час */
+  .site{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px;margin-bottom:10px}
+  .site .u{flex:1;min-width:0;font-size:11px;font-weight:600;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .site a,.site button{flex:none;height:32px;padding:0 10px;border-radius:9px;font-weight:800;font-size:12px;display:flex;align-items:center;text-decoration:none}
+  .site a{background:linear-gradient(#2a68e6,#1745b8);color:#fff}
+  .site button{background:#fff;color:var(--blue);border:1.5px solid #9cc7ff}
+  .time{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .time b{flex:1;font-size:13px;line-height:1.2}
+  .time small{display:block;font-weight:500;opacity:.65;font-size:11px}
+  .step{display:flex;align-items:center;gap:4px}
+  .step button{width:34px;height:34px;border-radius:10px;background:var(--ice);border:1.5px solid var(--line);font-weight:900;font-size:18px;line-height:1}
+  .step input{width:58px;text-align:center;font-weight:800;font-size:16px;padding:0}
+  .step span{font-size:12px;font-weight:700;opacity:.7}
+
+  .sw{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .sw input{display:none}
+  .sw .knob{flex:none;width:46px;height:26px;border-radius:13px;background:#b7cdf0;position:relative;transition:.2s}
+  .sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+  .sw input:checked+.knob{background:var(--blue)}
+  .sw input:checked+.knob::after{left:23px}
+  .sw b{font-size:14px}
+  .tm{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:4px;font-size:11px;font-weight:700}
+  .tm input{width:100%;min-width:0;height:28px;padding:0 2px;text-align:center;font-size:13px;font-weight:800;border-radius:8px}
+  .tm span{opacity:.7}
+
+  /* інфо */
+  textarea{width:100%;min-height:58px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:none;font:inherit;color:var(--navy);resize:vertical;margin-top:6px}
+  textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(28,82,214,.15)}
+  .badge{font-size:10px;font-weight:800;background:var(--ice);color:var(--blue);border-radius:8px;padding:2px 7px}
+  .ir1{display:flex;gap:6px;align-items:center}
+
+  /* дні тижня, час, мітка на карті */
+  .wd{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .wd label{display:flex;align-items:center;justify-content:center;min-width:38px;height:34px;padding:0 6px;border-radius:9px;background:#fff;border:1.5px solid var(--line);font-weight:800;font-size:12.5px;cursor:pointer;user-select:none}
+  .wd label:has(input:checked){background:var(--blue);color:#fff;border-color:var(--blue)}
+  .wd input{display:none}
+  .hint{font-size:11px;opacity:.65;margin:5px 2px 0;line-height:1.35}
+  .tr{display:flex;align-items:center;gap:6px;margin-top:6px}.tr span{font-size:12px;font-weight:700;opacity:.7}.tr input{margin-top:0}
+  .geo{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .geo .btn{height:36px;font-size:13px;padding:0 12px}
+  .geo small{font-size:12px;font-weight:600;opacity:.75}
+  .gm{position:fixed;inset:0;z-index:300;background:rgba(3,15,50,.78);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px 8px}
+  .gm.on{display:flex}
+  .gc{width:100%;max-width:640px;background:#f3f9ff;border-radius:18px;border:2px solid #9cc7ff;overflow:hidden}
+  .gh{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:linear-gradient(135deg,#0a2f8f,#1b5fd6);color:#fff;font-weight:900}
+  .gh button{background:rgba(255,255,255,.18);color:#fff;width:32px;height:32px;border-radius:9px;font-weight:900}
+  .gb{padding:10px}
+  .gs{display:flex;gap:6px;margin-bottom:8px}.gs input{margin:0}.gs button{flex:none;padding:0 14px;height:38px;border-radius:10px;background:var(--blue);color:#fff;font-weight:800}
+  #geoMap{height:min(52vh,420px);border-radius:12px;border:1.5px solid var(--line);background:#dbe9ff}
+  .gf{display:flex;gap:8px;margin-top:10px}.gf .btn{flex:1}
+
+  /* що зараз на екрані ТВ */
+  .live{font-size:12.5px;font-weight:700;margin:0 2px 10px;line-height:1.4;padding:8px 12px;border-radius:12px;background:#fff;border:1.5px solid var(--line)}
+  .live.on{color:#0d7a3f;border-color:#7be0a6;background:#effcf4}
+  .live.off{color:#8a5200;border-color:#f2d977;background:#fff8dd}
+  .tile.now .th{outline:3px solid #1ec26b;outline-offset:1px}
+  .tile.now .th::after{content:"● ЗАРАЗ";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:#1ec26b;color:#fff;font-size:9px;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap;z-index:2}
+  #graphCard.now{outline:3px solid #1ec26b;outline-offset:2px}
+  #graphCard.now::before{content:"● графік зараз на екрані";display:block;font-size:11px;font-weight:900;color:#0d7a3f;margin-bottom:6px}
+
+  /* вхід */
+  #login{max-width:340px;margin:12vh auto 0;padding:18px;text-align:center}
+  #login h1{margin:0 0 4px;font-size:18px}
+  #login input{margin-top:8px}
+  #login .btn{width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div id="login" class="card" style="display:none">
+  <img src="ice-logo.png" alt="ICE ARENA" style="height:64px;margin:0 auto 6px;display:block"><h1 style="font-size:15px">Редактор</h1>
+  <small style="opacity:.65">Вхід до редактора</small>
+  <input id="em" type="email" placeholder="Email" autocomplete="username">
+  <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
+  <button class="btn p" onclick="doLogin()">Увійти</button>
+  <div id="lmsg" style="margin-top:8px;font-size:12px"></div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <div class="brand">
+      <img src="favicon.png" alt="" class="bl">
+      ICE ARENA <small>редактор</small>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="info">Сайт</button>
+      <button class="tab" data-tab="tv1">ТВ 1</button>
+      <button class="tab" data-tab="tv2">ТВ 2</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ТВ 1 -->
+    <section id="p-tv1" class="panel">
+      <div class="site" data-page="tv1.html"></div>
+      <div class="live" id="liveTv1">…</div>
+      <div class="card"><label class="sw"><input type="checkbox" class="syncsw" checked><span class="knob"></span><b>Синхронізувати ТВ</b></label>
+        <p class="hint">Слайди змінюються за спільним годинником, тому ТВ 1 і ТВ 2 перемикаються одночасно. Для цього задайте однаковий час слайда на обох ТВ. Якщо вимкнути — кожен ТВ рахує час сам.</p></div>
+      <div class="card" id="graphCard">
+        <label class="sw"><input type="checkbox" id="graphOn" checked><span class="knob"></span><b>Показувати графік</b></label>
+        <div class="time" id="graphTime" style="margin:10px 0 0"><b>⏱ Час графіка<small>скільки секунд показується графік</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv1:secGraph">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:secGraph" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:secGraph">+</button></div></div>
+      </div>
+      <div class="card">
+        <div class="time" style="margin:0"><b>⏱ Час слайда за замовчуванням<small>діє, якщо в слайда немає свого часу (під плиткою)</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv1:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv1:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv1:sec">+</button></div></div>
+      </div>
+      <p class="note">Порядок: графік → слайди по черзі (у порядку нижче) → знову графік. Зберігається одразу.</p>
+      <h2>Слайди по черзі</h2>
+      <div id="tv1" class="grid"></div>
+    </section>
+
+    <!-- ТВ 2 -->
+    <section id="p-tv2" class="panel">
+      <div class="site" data-page="tv2.html"></div>
+      <div class="live" id="liveTv2">…</div>
+      <div class="card"><label class="sw"><input type="checkbox" class="syncsw" checked><span class="knob"></span><b>Синхронізувати ТВ</b></label>
+        <p class="hint">Слайди змінюються за спільним годинником, тому ТВ 1 і ТВ 2 перемикаються одночасно. Для цього задайте однаковий час слайда на обох ТВ. Якщо вимкнути — кожен ТВ рахує час сам.</p></div>
+      <div class="card">
+        <div class="time" style="margin:0"><b>⏱ Час слайда за замовчуванням<small>діє, якщо в слайда немає свого часу (під плиткою)</small></b>
+          <div class="step"><button data-step="-1" data-sec="tv2:sec">−</button><input type="number" inputmode="numeric" min="3" max="300" data-secin="tv2:sec" placeholder="10"><span>с</span><button data-step="1" data-sec="tv2:sec">+</button></div></div>
+      </div>
+      <p class="note">Спершу завжди показується картинка сьогоднішнього дня, далі — слайди зі списку по черзі. Зберігається одразу.</p>
+      <h2>Картинки днів тижня</h2>
+      <div id="tv2d" class="grid"></div>
+      <h2>Слайди по черзі</h2>
+      <div id="tv2" class="grid"></div>
+    </section>
+
+    <!-- ІНФО -->
+    <section id="p-info" class="panel on">
+      <div class="site" data-page="index.html"></div>
+      <div class="card" id="statusCard">
+        <b style="font-size:14px">🚦 Стан сайту та ковзанки</b>
+        <label class="sw" style="margin-top:10px"><input type="checkbox" id="stSeason" checked><span class="knob"></span><b>Сезон відкрито</b></label>
+        <input id="stSeasonMsg" placeholder="Повідомлення про сезон (напр. Відкриття — 15 листопада)" style="margin-top:8px">
+        <label style="display:block;font-size:12px;font-weight:800;margin-top:10px">📅 Дата відкриття сезону</label>
+        <input id="stSeasonDate" type="date" style="margin-top:4px">
+        <p class="hint">Сезон відкрито — на сайті буде «Ми вже працюємо» (і «Сезон відкрито з …», якщо вказана дата). Сезон закрито — замість графіка показується, що ковзанка зачинена, з датою відкриття, а сповіщення про акції ховаються.</p>
+        <label class="sw" style="margin-top:12px"><input type="checkbox" id="stSite"><span class="knob"></span><b>Сайт тимчасово закрито</b></label>
+        <input id="stSiteMsg" placeholder="Що написати відвідувачам (напр. Оновлюємо сайт)" style="margin-top:8px">
+        <div class="tr" style="margin-top:8px"><span>відкриємось орієнтовно</span><input type="datetime-local" id="stSiteBack"></div>
+        <p class="hint">Якщо не написати повідомлення, відвідувачі побачать: «Ми оновлюємо сайт. Будь ласка, зайдіть пізніше.» Дата й час — необов’язково.</p>
+        <p class="hint">Коли сайт закрито, відвідувачі бачать лише це повідомлення. Адмінка працює як завжди.</p>
+      </div>
+      <h2 class="sh">🕒 Графік катання</h2>
+      <div class="site" data-page="graph.html"></div>
+      <div class="card"><b style="font-size:13px">📅 Період, на який діє графік</b>
+        <div class="tr" style="margin-top:8px"><span>з</span><input type="date" id="rangeFrom"><span>до</span><input type="date" id="rangeTo"></div>
+        <p class="hint">Зазвичай це один тиждень. Дати показуються на сайті й на ТВ, а «сьогодні» підсвічується лише в цьому періоді.</p>
+        <button class="btn s" type="button" id="rangeNext" style="margin-top:8px;height:36px;font-size:13px;width:100%">➜ Наступний тиждень (+7 днів)</button></div>
+      <div id="days"></div>
+      <button class="reset" id="resetSched" type="button">Скинути до стандартного графіка</button>
+      <h2 class="sh">📄 Інформація на сайті</h2>
+      <p class="note">Усе редагування інформації на сайті ведеться лише тут, у цій вкладці; внизу натисніть «Зберегти». Тексти про безлімітне катання та попередження — готові приклади, перевірте й виправте під себе. Після змін натисніть «Зберегти».</p>
+      <div id="infoSecs"></div>
+    </section>
+  </main>
+
+  <div id="bar">
+    <button class="btn s" id="pngBtn" type="button">⬇ PNG</button>
+    <button class="btn p" id="saveBtn" type="button">✓ Зберегти</button>
+  </div>
+  <div id="msg"></div>
+  <div class="gm" id="geoModal"><div class="gc">
+    <div class="gh"><span>📍 Мітка на карті</span><button type="button" id="geoClose">✕</button></div>
+    <div class="gb">
+      <div class="gs"><input id="geoQ" placeholder="Знайти за адресою…"><button type="button" id="geoFind">Знайти</button></div>
+      <div id="geoMap"></div>
+      <p class="hint">Торкніться карти, щоб поставити мітку, або перетягніть її. Можна також вставити координати (їх можна скопіювати з Google Карт, довгим натиском на місце).</p>
+      <div class="gs" style="margin-top:6px"><input id="geoLL" placeholder="Координати, напр. 50.7472, 25.3254"><button type="button" id="geoApply">ОК</button></div>
+      <div class="gf"><button class="btn s" type="button" id="geoCancel">Скасувати</button><button class="btn p" type="button" id="geoSave">✓ Готово</button></div>
+    </div>
+  </div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const KINDS = { time: "Час (великий)", note: "Примітка (синя)", dark: "Темна плашка", light: "Світла плашка" };
+let data = null, ref = null;
+
+/* ---------- вкладки ---------- */
+function setTab(t) {
+  if (t === "sched") t = "info";
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
+  document.body.classList.toggle("sched", t === "info"); document.body.dataset.tab = t;
+  try { sessionStorage.setItem("tab", t); } catch (e) {}
+  if (window.__authed && (t === "tv1" || t === "tv2")) listenSlides();
+  scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
+try { setTab(sessionStorage.getItem("tab") || "info"); } catch (e) { setTab("info"); }
+
+/* ---------- повідомлення ---------- */
+let msgTimer;
+function showMsg(t) {
+  const m = $("#msg"); m.textContent = t; m.classList.add("show");
+  clearTimeout(msgTimer); if (!/…$/.test(t)) msgTimer = setTimeout(() => m.classList.remove("show"), 4500);
+}
+function friendly(e) {
+  const m = String(e && (e.code || e.message) || e);
+  if (/permission/i.test(m)) return "немає прав запису — перевірте Rules і що ви увійшли";
+  if (/timeout/i.test(m)) return "база не відповідає — перевірте databaseURL у config.js і що Realtime Database створено";
+  return m;
 }
 
-function itemHtml(it) {
-  const txt = esc(it.t).split("|").map(s => s.trim()).join('<i class="sep"></i>');
-  const lab = it.l ? `<b>${esc(it.l)}</b> ` : "";
-  return `<span class="it ${esc(it.k || "time")}">${lab}${txt}</span>`;
-}
-
-function dayHtml(d) {
-  const lines = [[]];
-  (d.items || []).forEach(it => {
-    if (it.br && lines[lines.length - 1].length) lines.push([]);
-    lines[lines.length - 1].push(it);
-  });
-  const body = lines.filter(l => l.length).map(l =>
-    '<div class="line">' + l.map((it, i) => (i && it.k !== "note" ? '<i class="sep"></i>' : "") + itemHtml(it)).join("") + "</div>"
-  ).join("");
-  const ev = !!d.title;
-  const w = ev ? (lines.length > 1 ? 2.5 : 1.6) : 1;
-  return `<div class="day${ev ? " ev" : ""}" style="flex:${w}">
-    <div class="dn"><span class="sf">${SNOW}</span><span>${esc(d.name)}</span></div>
-    <div class="dt">${ev ? `<div class="ttl"><span class="sk">${SNOW}</span>${esc(d.title)}<span class="sk">${SNOW}</span></div>` : ""}<div class="lines">${body}</div></div>
-  </div>`;
-}
-
-function renderSchedule(data) {
-  document.getElementById("range").textContent = data.range || "";
-  document.getElementById("rows").innerHTML = (data.days || []).map(dayHtml).join("");
-}
-
-/* ---------- Малювання графіка у PNG (1920×1080) ---------- */
-const CAL_SVG = '<svg viewBox="0 0 64 64"><rect x="4" y="10" width="56" height="50" rx="10" fill="#0a1e5a"/><rect x="10" y="26" width="44" height="28" rx="4" fill="#dff1ff"/><rect x="16" y="2" width="6" height="14" rx="3" fill="#0a1e5a" stroke="#dff1ff" stroke-width="2"/><rect x="42" y="2" width="6" height="14" rx="3" fill="#0a1e5a" stroke="#dff1ff" stroke-width="2"/><g fill="#0a1e5a"><rect x="15" y="30" width="8" height="6" rx="1"/><rect x="28" y="30" width="8" height="6" rx="1"/><rect x="41" y="30" width="8" height="6" rx="1"/><rect x="15" y="40" width="8" height="6" rx="1"/><rect x="28" y="40" width="8" height="6" rx="1"/><rect x="41" y="40" width="8" height="6" rx="1"/></g></svg>';
-
-function loadImg(src) {
-  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("не завантажився файл " + src.slice(0, 30))); i.src = src; });
-}
-function svgImg(svg, px) {
-  return loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" `)));
-}
-
-async function drawSchedule(data) {
-  const F = "Montserrat, Arial, sans-serif";
+/* ---------- вхід і завантаження ---------- */
+firebase.initializeApp(FIREBASE_CONFIG);
+ref = firebase.database().ref("schedule");
+firebase.auth().onAuthStateChanged(async u => {
+  $("#login").style.display = u ? "none" : "block";
+  $("#app").style.display = u ? "block" : "none";
+  if (!u) return;
+  data = JSON.parse(JSON.stringify(DEFAULT_DATA));
   try {
-    await Promise.all(["900 47px", "900 37px", "900 32px", "900 98px", "800 31px", "italic 700 28px", "italic 900 28px", "italic 900 32px"]
-      .map(f => document.fonts.load(f + " Montserrat", "АБВГабвг0123456789:")));
-  } catch (e) {}
-  const [bg, title, snow, cal] = await Promise.all([loadImg("bg.jpg"), loadImg("title.png"), svgImg(SNOW, 96), svgImg(CAL_SVG, 184)]);
+    const s = await Promise.race([ref.once("value"), new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 8000))]);
+    if (s.val()) data = s.val();
+  } catch (e) { showMsg("Не вдалося прочитати базу (" + friendly(e) + "). Показано приклад."); }
+  if (!data.days) data.days = JSON.parse(JSON.stringify(DEFAULT_DATA)).days;
+  ui();
+  window.__authed = true;
+  if (document.body.dataset.tab === "tv1" || document.body.dataset.tab === "tv2") listenSlides();    // слайди вантажимо лише коли відкрито вкладки ТВ
+  loadInfo();
+});
+function doLogin() {
+  firebase.auth().signInWithEmailAndPassword($("#em").value, $("#pw").value)
+    .catch(e => $("#lmsg").textContent = "Помилка входу: " + e.message);
+}
 
-  const cv = document.createElement("canvas"); cv.width = 1920; cv.height = 1080;
-  const c = cv.getContext("2d"); c.scale(1920 / 1672, 1080 / 941);
 
-  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-  const vg = (y, h, a, b) => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
-  const panel = (x, y, w, h, r, a, b, bc, bw, glow, gc) => {
-    c.save(); if (glow) { c.shadowColor = gc; c.shadowBlur = glow; }
-    rr(x, y, w, h, r); c.fillStyle = vg(y, h, a, b); c.fill(); c.restore();
-    c.lineWidth = bw; c.strokeStyle = bc; rr(x + bw / 2, y + bw / 2, w - bw, h - bw, r - bw / 2); c.stroke();
-  };
-  const txt = (t, x, cy, size) => c.fillText(t, x, cy + size * 0.35);       // текст по центру рядка
-  const spaced = (t, x, cy, size, sp) => { for (const ch of t) { txt(ch, x, cy, size); x += c.measureText(ch).width + sp; } };
-  const spW = (t, sp) => [...t].reduce((s, ch) => s + c.measureText(ch).width + sp, 0) - sp;
-  c.textBaseline = "alphabetic";
-
-  // фон і напис
-  c.drawImage(bg, 0, 0, 1672, 941);
-  c.save(); c.shadowColor = "rgba(80,180,255,.7)"; c.shadowBlur = 18;
-  c.drawImage(title, 546, 166, 580, 580 * title.height / title.width); c.restore();
-
-  // дати
-  panel(410, 22, 915, 136, 32, "#f4fbff", "#bfe2ff", "#a9d6ff", 4, 30, "#5db4ff");
-  c.font = `900 98px ${F}`; c.fillStyle = "#0a1e5a";
-  const dr = String(data.range || ""), dw = spW(dr, -1), tot = 92 + 28 + dw;
-  let dx = 410 + (915 - tot) / 2;
-  c.drawImage(cal, dx, 22 + 68 - 46, 92, 92);
-  spaced(dr, dx + 92 + 28, 22 + 68 + 2, 98, -1);
-
-  // "МАСОВЕ"
-  panel(700, 150, 272, 44, 22, "#f4fbff", "#cfe9ff", "#7dbdff", 3, 18, "#6cc6ff");
-  c.font = `900 32px ${F}`; c.fillStyle = "#0a1e5a";
-  spaced("МАСОВЕ", 836 - spW("МАСОВЕ", 3) / 2, 172, 32, 3);
-
-  // ----- елементи рядка -----
-  const NAVY = "#0a1e5a", BLUE = "#1c52d6";
-  function makeItem(it, ev) {
-    const k = it.k || "time";
-    if (k === "time" || k === "note") {
-      const size = k === "time" ? (ev ? 36 : 47) : (ev ? 28 : 31), font = `${k === "time" ? 900 : 800} ${size}px ${F}`;
-      c.font = font;
-      const parts = String(it.t || "").split("|").map(s => s.trim()), pw = parts.map(p => c.measureText(p).width);
-      const w = pw.reduce((a, b) => a + b, 0) + (parts.length - 1) * 47;
-      return { w, h: size * 1.25, draw(x, cy) {
-        c.font = font; c.fillStyle = k === "time" ? NAVY : BLUE;
-        parts.forEach((p, i) => {
-          if (i) { c.fillStyle = NAVY; c.fillRect(x + 22, cy - 20, 3, 40); x += 47; c.fillStyle = k === "time" ? NAVY : BLUE; }
-          txt(p, x, cy, size); x += pw[i];
-        });
-      } };
-    }
-    // плашки
-    const dark = k === "dark", lab = it.l ? it.l : "", tx = String(it.t || "").replace(/\|/g, " | ");
-    const fl = `italic 900 28px ${F}`, ft = `italic 700 28px ${F}`;
-    c.font = fl; const lw = lab ? c.measureText(lab + " ").width : 0;
-    c.font = ft; const tw = c.measureText(tx).width;
-    const w = lw + tw + 56 + 4, h = 42;
-    return { w, h, draw(x, cy) {
-      panel(x, cy - h / 2, w, h, h / 2, dark ? "#10308e" : "#f0faff", dark ? "#06173f" : "#bfe3ff", dark ? "#0a2a80" : "#7dbdff", 2);
-      c.fillStyle = dark ? "#fff" : NAVY; c.font = fl; if (lab) txt(lab + " ", x + 30, cy, 28);
-      c.font = ft; txt(tx, x + 30 + lw, cy, 28);
-    } };
+/* ---------- графік катання (редагування тут) ---------- */
+const openDays = new Set();
+const sumText = d => (d.items || []).map(i => i.t || "").filter(Boolean).join("  ·  ") || "—";
+const toIso = dt => dt.getFullYear() + "-" + pad2(dt.getMonth() + 1) + "-" + pad2(dt.getDate());
+function syncRange() {
+  const r = parseRange(data.range);
+  $("#rangeFrom").value = r ? toIso(r.a) : ""; $("#rangeTo").value = r ? toIso(r.b) : "";
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest("#rangeNext") || !data) return;
+  const r = parseRange(data.range) || { a: new Date(), b: new Date(Date.now() + 6 * 864e5) };
+  const sh = dt => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 7);
+  data.range = fmtDM(sh(r.a)) + " - " + fmtDM(sh(r.b)); syncRange(); showMsg("✓ Період зсунуто на тиждень — не забудьте «Зберегти»");
+});
+function ui() {
+  syncRange();
+  $("#days").innerHTML = data.days.map((d, di) => `
+    <details class="day" data-day="${di}"${openDays.has(di) ? " open" : ""}>
+      <summary><span class="dn" data-sn="${di}">${esc(d.name)}</span><span class="sm" data-sm="${di}">${esc(sumText(d))}</span>${d.title ? '<span class="ev">подія</span>' : ""}</summary>
+      <div class="body">
+        <input data-d="${di}" data-f="name" value="${esc(d.name)}" placeholder="Назва дня" style="font-weight:800">
+        <input data-d="${di}" data-f="title" placeholder="Заголовок події (напр. ЗМАГАННЯ…) — порожньо, якщо немає" value="${esc(d.title)}">
+        ${(d.items || []).map((it, ii) => `
+          <div class="it" data-kind="${esc(it.k || "time")}">
+            <div class="r1">
+              <select data-d="${di}" data-i="${ii}" data-f="k">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${(it.k || "time") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+              <label class="chip" title="З нового рядка"><input type="checkbox" data-d="${di}" data-i="${ii}" data-f="br" ${it.br ? "checked" : ""}>↵ рядок</label>
+              <button class="ic" data-act="del" data-d="${di}" data-i="${ii}" aria-label="Видалити">✕</button>
+            </div>
+            <div class="r2">
+              <input class="lab" data-d="${di}" data-i="${ii}" data-f="l" placeholder="Підпис (Змагання:)" value="${esc(it.l)}">
+              <input data-d="${di}" data-i="${ii}" data-f="t" placeholder="11:00 - 17:45 | 21:30 - 22:45" value="${esc(it.t)}">
+            </div>
+          </div>`).join("")}
+        <button class="add" data-act="add" data-d="${di}">+ Додати блок</button>
+      </div>
+    </details>`).join("");
+}
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.dataset || d.dataset.day === undefined) return;
+  d.open ? openDays.add(+d.dataset.day) : openDays.delete(+d.dataset.day);
+}, true);
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "rangeFrom" || t.id === "rangeTo") {
+    if (!data) return;
+    let a = isoD($("#rangeFrom").value), b = isoD($("#rangeTo").value);
+    if (a && (!b || b < a)) { b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6); $("#rangeTo").value = toIso(b); }   // за замовчуванням — тиждень
+    if (a && b) data.range = fmtDM(a) + " - " + fmtDM(b);
+    return;
   }
-  function makeLines(d, ev) {
-    const lines = [[]];
-    (d.items || []).forEach(it => { if (it.br && lines[lines.length - 1].length) lines.push([]); lines[lines.length - 1].push(it); });
-    return lines.filter(l => l.length).map(l => {
-      const els = [];
-      l.forEach((it, i) => {
-        if (i && it.k !== "note") els.push({ w: 3, h: 34, draw(x, cy) { c.fillStyle = NAVY; c.fillRect(x, cy - 17, 3, 34); } });
-        els.push(makeItem(it, ev));
-      });
-      return { els, w: els.reduce((a, e) => a + e.w, 0) + (els.length - 1) * 24, h: Math.max(...els.map(e => e.h)) };
-    });
+  if (t.dataset.d === undefined || !data) return;
+  const di = +t.dataset.d, d = data.days[di], v = t.type === "checkbox" ? t.checked : t.value;
+  if (t.dataset.i === undefined) {
+    d[t.dataset.f] = v;
+    if (t.dataset.f === "name") { const n = document.querySelector(`[data-sn="${di}"]`); if (n) n.textContent = v; }
+  } else {
+    d.items = d.items || [];
+    const it = d.items[+t.dataset.i]; it[t.dataset.f] = v;
+    if (t.dataset.f === "k") { t.closest(".it").dataset.kind = v; if (v === "time" || v === "note") it.l = ""; }
   }
+  const sm = document.querySelector(`[data-sm="${di}"]`); if (sm) sm.textContent = sumText(d);
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || !data) return;
+  const di = +b.dataset.d, d = data.days[di]; d.items = d.items || []; openDays.add(di);
+  if (b.dataset.act === "add") d.items.push({ k: "time", t: "" });
+  if (b.dataset.act === "del") d.items.splice(+b.dataset.i, 1);
+  ui();
+});
+$("#resetSched").addEventListener("click", () => { if (confirm("Скинути до стандартного графіка?")) { data = JSON.parse(JSON.stringify(DEFAULT_DATA)); ui(); } });
 
-  // ----- таблиця -----
-  const days = data.days || [], gap = 5, X = 35, Y0 = 300, H = 557;
-  const wts = days.map(d => d.title ? ((d.items || []).some((it, i) => it.br && i) ? 2.5 : 1.6) : 1);
-  const sum = wts.reduce((a, b) => a + b, 0), avail = H - gap * (days.length - 1);
-  let y = Y0;
-  days.forEach((d, di) => {
-    const h = avail * wts[di] / sum, ev = !!d.title, cy = y + h / 2;
-    // назва дня
-    panel(X, y, 378, h, 16, "#123a9c", "#06185a", "#7fb8ff", 3);
-    c.save(); rr(X + 3, y + 3, 372, h - 6, 13); c.clip();
-    c.lineWidth = 18; c.strokeStyle = "rgba(47,140,255,.16)"; rr(X + 3, y + 3, 372, h - 6, 13); c.stroke();
-    c.lineWidth = 8; c.strokeStyle = "rgba(47,140,255,.2)"; rr(X + 3, y + 3, 372, h - 6, 13); c.stroke(); c.restore();
-    c.save(); c.shadowColor = "#8fd0ff"; c.shadowBlur = 6; c.drawImage(snow, X + 27, cy - 25, 50, 50); c.restore();
-    c.save(); c.font = `900 37px ${F}`; c.fillStyle = "#fff"; c.shadowColor = "rgba(120,200,255,.8)"; c.shadowBlur = 12;
-    txt(String(d.name || ""), X + 103, cy, 37); c.restore();
+async function exportPng() {
+  const btn = $("#pngBtn");
+  if (!data || !data.days) { showMsg("Немає даних — оновіть сторінку"); return; }
+  btn.disabled = true; showMsg("Готую картинку…");
+  try {
+    const cv = await drawSchedule(JSON.parse(JSON.stringify(data)));
+    const name = "grafik-katannia-" + String(data.range || "").replace(/[^0-9.\-]/g, "") + ".png";
+    cv.toBlob(b => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showMsg("✓ Картинку створено (1920×1080)");
+    }, "image/png");
+  } catch (e) { console.error(e); showMsg("Не вдалося створити картинку: " + (e.message || e)); }
+  btn.disabled = false;
+}
+$("#pngBtn").addEventListener("click", exportPng);
+$("#saveBtn").addEventListener("click", saveAll);
 
-    // панель з часом
-    const px = X + 384, pw = 1622 - 384;
-    panel(px, y, pw, h, 16, "#f7fcff", "#cfe8ff", "#7fb8ff", 3);
-    let top = y + 3, bot = y + h - 3;
-    if (ev) {
-      c.save(); rr(px + 3, y + 3, pw - 6, h - 6, 13); c.clip();
-      c.fillStyle = vg(y + 3, 46, "#143fa8", "#06185a"); c.fillRect(px + 3, y + 3, pw - 6, 46); c.restore();
-      c.save(); c.font = `italic 900 32px ${F}`; c.fillStyle = "#fff"; c.shadowColor = "#6cc0ff"; c.shadowBlur = 10;
-      const tt = String(d.title), tw = c.measureText(tt).width, total = 34 + 16 + tw + 16 + 34, tx0 = px + pw / 2 - total / 2, tcy = y + 3 + 23;
-      c.drawImage(snow, tx0, tcy - 17, 34, 34); txt(tt, tx0 + 50, tcy, 32); c.drawImage(snow, tx0 + 50 + tw + 16, tcy - 17, 34, 34); c.restore();
-      top = y + 3 + 46;
+/* ---------------- Слайди ---------------- */
+const SLOTS = [["mon","Пн","Понеділок"],["tue","Вт","Вівторок"],["wed","Ср","Середа"],["thu","Чт","Четвер"],["fri","Пт","П’ятниця"],["sat","Сб","Субота"],["sun","Нд","Неділя"],["always","★","Постійна"]];
+let meta1 = { order: [], items: {} }, meta2 = { order: [], items: {} }, slidesBound = false, migrated = false;
+const LEGACY = ["mon","tue","wed","thu","fri","sat","sun","always"];
+const sdb = () => firebase.database();
+
+function listenSlides() {
+  if (slidesBound) return; slidesBound = true; listenLive();
+  sdb().ref("slideMeta/syncOn").on("value", s => { const on = s.val() !== false; document.querySelectorAll(".syncsw").forEach(c => c.checked = on); });
+  sdb().ref("slideMeta/tv1").on("value", s => { const m = s.val() || {}; meta1 = { order: m.order || [], items: m.items || {}, sec: m.sec, secGraph: m.secGraph, graphOn: m.graphOn }; migrateLegacy(m); renderSlides(); showSecs(); });
+  sdb().ref("slideMeta/tv2").on("value", s => { const m = s.val() || {}; meta2 = { order: m.order || [], items: m.items || {}, sec: m.sec }; renderSlides(); showSecs(); });
+}
+function migrateLegacy(m) {      // старі картинки ТВ 1 (дні тижня та «постійна») стають звичайними слайдами списку
+  if (migrated) return;
+  const old = LEGACY.filter(k => m[k] && m[k].th);
+  if (!old.length) { migrated = true; return; }
+  migrated = true;
+  const up = {}, order = (m.order || []).concat(old);
+  old.forEach(k => { up["slideMeta/tv1/items/" + k] = m[k]; up["slideMeta/tv1/" + k] = null; });
+  up["slideMeta/tv1/order"] = order;
+  sdb().ref().update(up).catch(e => console.error(e));
+}
+function timeBox(tv, key, sec) {
+  const def = (tv === "tv1" ? meta1 : meta2).sec || 10;
+  return `<div class="tm">⏱<input type="number" inputmode="numeric" min="3" max="300" data-slsec="${tv}:${key}" value="${sec || ""}" placeholder="${def}"><span>с</span></div>`;
+}
+function tile(kind, key, m, cap, delTv) {
+  return `<div class="tile${m ? " has" : ""}" data-sid="${delTv}:${key}"><label class="pick"><div class="th">${m ? `<img src="${m.th}">` : "+"}<span class="cap">${cap}</span></div>
+    <input type="file" accept="image/*" hidden data-up="${kind}" data-key="${key}"></label>
+    ${m ? `<button class="rm" data-sdel="${delTv}" data-key="${key}" aria-label="Видалити">✕</button>${timeBox(delTv, key, m.sec)}` : ""}</div>`;
+}
+function renderSlides() {
+  setTimeout(markLive, 0);
+  $("#tv1").innerHTML = listHtml("tv1", meta1);
+  $("#tv2d").innerHTML = SLOTS.slice(0, 7).map(([k, s, n]) => tile("tv2day", k, meta2.items[k], n, "tv2")).join("");
+  $("#tv2").innerHTML = listHtml("tv2", meta2);
+}
+function listHtml(tv, meta) {
+  const last = meta.order.length - 1;
+  return meta.order.map((id, i) => { const m = meta.items[id]; return `<div class="tile has" data-sid="${tv}:${id}">
+      <div class="th">${m ? `<img src="${m.th}">` : "…"}<span class="num">№ ${i + 1}</span>
+        <button class="rm" data-sdel="${tv}" data-key="${id}" aria-label="Видалити">✕</button>
+        ${i > 0 ? `<button class="mv l" data-smove="-1" data-tv="${tv}" data-key="${id}" aria-label="Раніше">←</button>` : ""}
+        ${i < last ? `<button class="mv r" data-smove="1" data-tv="${tv}" data-key="${id}" aria-label="Пізніше">→</button>` : ""}</div>
+      ${timeBox(tv, id, m && m.sec)}</div>`; }).join("")
+    + `<div class="tile addtile"><label class="pick"><div class="th">+<span class="cap">Додати</span></div><input type="file" accept="image/*" multiple hidden data-up="${tv}"></label></div>`;
+}
+
+function loadImage(file) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image();
+    i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error("не вдалося прочитати файл")); i.src = u; });
+}
+async function prepare(file) {
+  const im = await loadImage(file), W = im.naturalWidth, H = im.naturalHeight;
+  const draw = (maxW, maxH, q) => { const s = Math.min(1, maxW / W, maxH / H), c = document.createElement("canvas");
+    c.width = Math.round(W * s); c.height = Math.round(H * s); const x = c.getContext("2d");
+    x.fillStyle = "#031a52"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q); };
+  let img = draw(1920, 1080, .85);
+  for (const q of [.75, .65, .55]) if (img.length > 1100000) img = draw(1920, 1080, q);
+  return { img, th: draw(320, 180, .7) };
+}
+async function uploadSlide(kind, key, file) {          // kind: tv1 | tv2 (слайд зі списку) | tv2day (картинка дня)
+  const { img, th } = await prepare(file), ts = Date.now(), up = {}, tv = kind === "tv1" ? "tv1" : "tv2";
+  up[`slideData/${tv}/${key}`] = img;
+  up[`slideMeta/${tv}/items/${key}`] = { ts, th };
+  if (kind !== "tv2day") { const meta = tv === "tv1" ? meta1 : meta2; meta.order = meta.order.concat(key); up[`slideMeta/${tv}/order`] = meta.order; }
+  await sdb().ref().update(up);
+}
+document.addEventListener("change", async e => {
+  const t = e.target; if (!t.dataset || !t.dataset.up) return;
+  const files = [...t.files]; t.value = ""; if (!files.length) return;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const isList = t.dataset.up === "tv1" || t.dataset.up === "tv2";
+      if (isList && (t.dataset.up === "tv1" ? meta1 : meta2).order.length >= 40) { showMsg("Максимум 40 слайдів"); break; }
+      showMsg(`Завантаження ${i + 1} з ${files.length}…`);
+      const key = isList ? Math.random().toString(36).slice(2, 8) : t.dataset.key;
+      await uploadSlide(t.dataset.up, key, files[i]);
     }
-    const lines = makeLines(d, ev), bh = lines.reduce((a, l) => a + l.h, 0) + 2 * (lines.length - 1);
-    let ly = (top + bot) / 2 - bh / 2;
-    lines.forEach(l => {
-      let x = ev ? px + pw / 2 - l.w / 2 : px + 3 + 32;
-      const lcy = ly + l.h / 2;
-      l.els.forEach(e => { e.draw(x, lcy); x += e.w + 24; });
-      ly += l.h + 2;
-    });
-    y += h + gap;
+    showMsg("✓ Слайди збережено");
+  } catch (err) { console.error(err); showMsg("Помилка слайдів: " + friendly(err)); }
+});
+document.addEventListener("click", async e => {
+  const del = e.target.closest("[data-sdel]"), mv = e.target.closest("[data-smove]");
+  try {
+    if (del) {
+      const tv = del.dataset.sdel, key = del.dataset.key, up = {}, meta = tv === "tv1" ? meta1 : meta2;
+      if (!confirm("Видалити слайд?")) return;
+      up[`slideData/${tv}/${key}`] = null;
+      up[`slideMeta/${tv}/items/${key}`] = null;
+      meta.order = meta.order.filter(x => x !== key); up[`slideMeta/${tv}/order`] = meta.order.length ? meta.order : null;
+      await sdb().ref().update(up); showMsg("✓ Видалено");
+    } else if (mv) {
+      const tv = mv.dataset.tv, meta = tv === "tv1" ? meta1 : meta2;
+      const i = meta.order.indexOf(mv.dataset.key), j = i + parseInt(mv.dataset.smove);
+      if (i < 0 || j < 0 || j >= meta.order.length) return;
+      const o = meta.order.slice(); [o[i], o[j]] = [o[j], o[i]];
+      await sdb().ref(`slideMeta/${tv}/order`).set(o); showMsg("✓ Порядок збережено");
+    }
+  } catch (err) { console.error(err); showMsg("Помилка слайдів: " + friendly(err)); }
+});
+
+/* ---------- посилання на сайти ---------- */
+document.querySelectorAll(".site").forEach(el => {
+  const url = new URL(el.dataset.page, location.href).href;
+  el.innerHTML = `<span class="u">${esc(url.replace(/^https?:\/\//, ""))}</span><button type="button" data-copy="${esc(url)}">Копіювати</button><a href="${esc(url)}" target="_blank" rel="noopener">Відкрити ↗</a>`;
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); showMsg("✓ Посилання скопійовано"); }
+  catch (err) { prompt("Скопіюйте посилання:", b.dataset.copy); }
+});
+
+/* ---------- час на слайд ---------- */
+function showSecs() {
+  const g = $("#graphOn"); if (g && document.activeElement !== g) { g.checked = meta1.graphOn !== false; $("#graphTime").style.opacity = g.checked ? 1 : .4; }
+  document.querySelectorAll("[data-secin]").forEach(i => {
+    if (document.activeElement === i) return;
+    const [tv, f] = i.dataset.secin.split(":"), m = tv === "tv1" ? meta1 : meta2;
+    i.value = m[f] || "";
   });
-  return cv;
 }
-
-/* ---------- Тексти за замовчуванням для сайту (можна змінити в адмінці, вкладка «Сайт») ---------- */
-const INFO_DEFAULTS = {
-  free: [{ text: "Діти до 6 років — вхід безкоштовний." }],
-  unlimited: [
-    { text: "Безлімітне катання — це вхід без обмеження часу на льоду: ви купуєте один квиток і катаєтесь стільки, скільки хочете." },
-    { text: "Кататися можна протягом усього часу масового катання, указаного в графіку." },
-    { text: "Квиток діє на один вхід: після виходу з ковзанки зайти знову не можна." }
-  ],
-  rental: [{ text: "Прокат ковзанів — безкоштовний." }],
-  tips: [
-    { text: "Одягніться тепло та зручно: одяг не має обмежувати рухи." },
-    { text: "Візьміть рукавички — вони захистять руки під час падіння." },
-    { text: "Шкарпетки краще середньої товщини: вони тримають тепло й не збиваються в ковзанах." },
-    { text: "Приходьте заздалегідь, щоб встигнути переодягнутися та взяти прокат." }
-  ],
-
-  warnSched: [
-    { text: "Графік може змінюватися через змагання, тренування або технічне обслуговування льоду. Актуальний розклад завжди на цій сторінці." },
-    { text: "У години з позначкою «пів ковзанки» катання відбувається лише на половині льоду." },
-    { text: "Під час змагань з фігурного катання масове катання проходить тільки в указані години." },
-    { text: "Радимо приходити заздалегідь, щоб встигнути переодягнутися та взяти прокат." }
-  ],
-  warnPrices: [
-    { text: "Тариф вихідного дня діє також у святкові дні." },
-    { text: "Ціни вказано в гривнях. Вони можуть змінюватися — актуальні ціни завжди на цій сторінці." }
-  ]
-};
-
-/* ---------- Дні тижня, типи контактів ---------- */
-const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];                 // 1 = понеділок … 7 = неділя
-const CONTACT_TYPES = [                                                  // [код, іконка, назва, підказка]
-  ["address", "📍", "Адреса", "Місто, вулиця, номер будинку"],
-  ["phone", "📞", "Телефон", "+380 50 123 45 67"],
-  ["instagram", "📷", "Instagram", "@нік або посилання"],
-  ["telegram", "✈️", "Telegram", "@нік або посилання"],
-  ["facebook", "👍", "Facebook", "посилання на сторінку"],
-  ["tiktok", "🎵", "TikTok", "@нік або посилання"],
-  ["viber", "💬", "Viber", "+380 50 123 45 67"],
-  ["email", "✉️", "Email", "name@example.com"],
-  ["site", "🌐", "Сайт", "https://…"],
-  ["hours", "🕒", "Години роботи", "напр. щодня 11:00 – 22:45"],
-  ["other", "ℹ️", "Інше", "Текст або посилання"]
-];
-function contactType(r) {                    // тип контакту (для старих записів без типу — вгадуємо за назвою)
-  if (r.type) return r.type;
-  const l = String(r.label || "").toLowerCase(), v = String(r.text || "").trim();
-  if (/адрес|address/.test(l)) return "address";
-  if (/insta|інста/.test(l)) return "instagram";
-  if (/telegram|телеграм/.test(l)) return "telegram";
-  if (/facebook|фейсбук/.test(l)) return "facebook";
-  if (/tiktok|тікток|тіктік/.test(l)) return "tiktok";
-  if (/viber|вайбер/.test(l)) return "viber";
-  if (/пошта|email|e-mail|mail/.test(l)) return "email";
-  if (/годин|графік|режим|час роботи/.test(l)) return "hours";
-  if (/тел|phone|моб/.test(l) || /^\+?[\d\s()\-]{9,}$/.test(v)) return "phone";
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "email";
-  return "other";
+const secTimers = {};
+function saveSec(tv, f, v) {
+  v = Math.max(3, Math.min(300, Math.round(+v) || 10));
+  (tv === "tv1" ? meta1 : meta2)[f] = v;
+  clearTimeout(secTimers[tv + f]);
+  secTimers[tv + f] = setTimeout(async () => {
+    try { await sdb().ref(`slideMeta/${tv}/${f}`).set(v); showMsg(`✓ ${tv === "tv1" ? "ТВ 1" : "ТВ 2"}: ${v} с`); }
+    catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+  }, 600);
+  return v;
 }
-function promoDays(p) {                      // "1,3,5" → [1,3,5]; порожньо = щодня
-  const d = String(p.days || "").split(",").map(Number).filter(n => n >= 1 && n <= 7);
-  return d.length && d.length < 7 ? d : [1, 2, 3, 4, 5, 6, 7];
-}
-const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim()); return m ? +m[1] * 60 + +m[2] : null; };
-const pad2 = n => String(n).padStart(2, "0");
-const isoD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || "").trim()); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
-const fmtDM = d => pad2(d.getDate()) + "." + pad2(d.getMonth() + 1);
-const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-function promoDateOk(p, now) {               // чи сьогодні в межах дат акції (дата «з» — «до», необов’язково)
-  const t = dayStart(now instanceof Date ? now : new Date()), a = isoD(p.dfrom), b = isoD(p.dto);
-  return !(a && t < a) && !(b && t > b);
-}
-function promoExpired(p, now) { const b = isoD(p.dto); return !!b && dayStart(now instanceof Date ? now : new Date()) > b; }
-function promoActiveNow(p, now) {            // чи діє акція зараз (за місцевим часом пристрою)
-  now = now instanceof Date ? now : new Date();
-  const wd = (now.getDay() + 6) % 7 + 1, cur = now.getHours() * 60 + now.getMinutes();
-  if (!promoDays(p).includes(wd) || !promoDateOk(p, now)) return false;
-  const a = toMin(p.from), b = toMin(p.to);
-  if (a === null && b === null) return true;
-  if (a !== null && b !== null) return a <= b ? (cur >= a && cur < b) : (cur >= a || cur < b);
-  return a !== null ? cur >= a : cur < b;
-}
-function promoUpcomingToday(p, now) {        // акція сьогодні ще почнеться (є час «з», який не настав)
-  now = now instanceof Date ? now : new Date();
-  const wd = (now.getDay() + 6) % 7 + 1, cur = now.getHours() * 60 + now.getMinutes(), a = toMin(p.from);
-  return a !== null && cur < a && promoDays(p).includes(wd) && promoDateOk(p, now);
-}
-function parseRange(str) {                   // «07.12 - 13.12» → { a, b } (дати початку й кінця)
-  const m = /(\d{1,2})\.(\d{1,2})\s*[-–—]\s*(\d{1,2})\.(\d{1,2})/.exec(String(str || "")); if (!m) return null;
-  const now = new Date(), y = now.getFullYear(); let best = null;
-  for (const yy of [y - 1, y, y + 1]) {
-    const a = new Date(yy, +m[2] - 1, +m[1]); let b = new Date(yy, +m[4] - 1, +m[3]); if (b < a) b = new Date(yy + 1, +m[4] - 1, +m[3]);
-    const t = now < a ? a - now : now > b ? now - b : 0; if (!best || t < best.t) best = { a, b, t };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const [tv, f] = b.dataset.sec.split(":"), m = tv === "tv1" ? meta1 : meta2;
+  const cur = m[f] || (f === "secGraph" ? (m.sec || 10) : 10);
+  const v = saveSec(tv, f, cur + parseInt(b.dataset.step));
+  document.querySelector(`[data-secin="${tv}:${f}"]`).value = v;
+});
+document.addEventListener("change", e => {
+  const i = e.target.closest("[data-secin]"); if (!i || i.value === "") return;
+  const [tv, f] = i.dataset.secin.split(":"); i.value = saveSec(tv, f, i.value);
+});
+document.addEventListener("change", async e => {
+  if (e.target.classList && e.target.classList.contains("syncsw")) {
+    const on = e.target.checked; document.querySelectorAll(".syncsw").forEach(c => c.checked = on);
+    try { await sdb().ref("slideMeta/syncOn").set(on); showMsg(on ? "✓ ТВ синхронізовано" : "✓ Синхронізацію вимкнено"); } catch (err) { showMsg("Помилка: " + friendly(err)); }
+    return;
   }
-  return best;
+  const g = e.target.closest("#graphOn");
+  if (g) {
+    $("#graphTime").style.opacity = g.checked ? 1 : .4; meta1.graphOn = g.checked;
+    try { await sdb().ref("slideMeta/tv1/graphOn").set(g.checked); showMsg(g.checked ? "✓ Графік увімкнено" : "✓ Графік вимкнено"); }
+    catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+    return;
+  }
+  const i = e.target.closest("[data-slsec]"); if (!i) return;           // свій час для слайда
+  const [tv, key] = i.dataset.slsec.split(":");
+  let v = i.value === "" ? null : Math.max(3, Math.min(300, Math.round(+i.value) || 10));
+  if (v !== null) i.value = v;
+  try { await sdb().ref(`slideMeta/${tv}/items/${key}/sec`).set(v); showMsg(v ? `✓ Слайд: ${v} с` : "✓ Час слайда — за замовчуванням"); }
+  catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+});
+
+/* ---------------- Інфо про ковзанку ---------------- */
+// Зберігається в slideMeta/info (щоб не змінювати Rules у Firebase).
+const INFO = [
+  { key: "prices", icon: "💰", title: "Ціни", add: "+ Додати ціну", fields: [["name", "Категорія / послуга (напр. Дорослий)", 1], ["wk", "Будні, грн", 3], ["we", "Вихідні, грн", 3]] },
+  { key: "free", icon: "🎈", title: "Безкоштовно / пільги", add: "+ Додати пункт", fields: [["text", "Напр. Діти до 6 років — безкоштовно", 2]] },
+  { key: "rental", icon: "⛸️", title: "Прокат ковзанів", add: "+ Додати пункт", fields: [["text", "Напр. Прокат ковзанів — безкоштовний", 2]] },
+  { key: "unlimited", icon: "♾", title: "Що таке безлімітне катання", add: "+ Додати пункт", fields: [["text", "Пункт (як працює безліміт)", 2]] },
+  { key: "warnPrices", icon: "⚠️", title: "Попередження про ціни", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
+  { key: "warnSched", icon: "⚠️", title: "Попередження про графік", add: "+ Додати попередження", fields: [["text", "Текст попередження", 2]] },
+  { key: "promos", icon: "🎁", title: "Акції", add: "+ Додати акцію", custom: "promo", need: ["title", "text"], fields: [["title"], ["text"], ["days"], ["from"], ["to"], ["dfrom"], ["dto"]] },
+  { key: "events", icon: "📅", title: "Майбутні події", add: "+ Додати подію", custom: "event", need: ["title", "text", "date"], fields: [["date"], ["time"], ["title"], ["text"]] },
+  { key: "tips", icon: "🧣", title: "Корисна інформація перед візитом", add: "+ Додати пораду", fields: [["text", "Напр. Візьміть рукавички", 2]] },
+  { key: "rules", icon: "📋", title: "Правила поведінки", add: "+ Додати правило", fields: [["text", "Правило", 2]] },
+  { key: "contacts", icon: "📍", title: "Контакти", add: "+ Додати контакт", custom: "contact", need: ["text"], blank: { type: "phone" }, fields: [["type"], ["label"], ["text"], ["geo"]] }
+];
+let info = {}; const openInfo = new Set();
+function normInfo(v) {
+  const o = v || {};
+  INFO.forEach(s => { o[s.key] = Array.isArray(o[s.key]) ? o[s.key].filter(Boolean) : []; });
+  o.status = o.status || {};
+  o.contacts.forEach(r => { r.type = contactType(r); });
+  o.prices.forEach(r => { if (r.price && !r.wk) r.wk = r.price; delete r.price; });          // старий формат цін
+  if (!o.warnInit) ["warnSched", "warnPrices", "unlimited", "free", "rental", "tips"].forEach(k => { if (!o[k].length) o[k] = JSON.parse(JSON.stringify(INFO_DEFAULTS[k])); });
+  return o;
 }
+async function loadInfo() {
+  try { info = normInfo((await sdb().ref("slideMeta/info").once("value")).val()); }
+  catch (e) { info = normInfo(null); showMsg("Не вдалося прочитати інфо: " + friendly(e)); }
+  renderInfo(); syncStatus();
+}
+function genericRow(s, row, ri) {
+  const inl = s.fields.filter(f => f[2] !== 2 && f[2] !== 3), ar = s.fields.filter(f => f[2] === 2), r2 = s.fields.filter(f => f[2] === 3);
+  const half = r2.length ? `<div class="r2">${r2.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" inputmode="decimal">`).join("")}</div>` : "";
+  const areas = ar.map(f => `<textarea data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}"${inl.length ? "" : ' style="margin-top:0;flex:1"'}>${esc(row[f[0]])}</textarea>`).join("");
+  const x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
+  return `<div class="it">` + (inl.length
+    ? `<div class="ir1">${inl.map(f => `<input data-isec="${s.key}" data-ri="${ri}" data-f="${f[0]}" placeholder="${f[1]}" value="${esc(row[f[0]])}" style="${f[3] ? "flex:none;width:" + f[3] : "flex:1"}">`).join("")}${x}</div>${half}${areas}`
+    : `<div class="ir1" style="align-items:flex-start">${areas}${x}</div>`) + `</div>`;
+}
+function customRow(s, row, ri) {
+  const at = `data-isec="${s.key}" data-ri="${ri}"`, x = `<button class="ic" data-idel="${s.key}" data-ri="${ri}" aria-label="Видалити">✕</button>`;
+  if (s.custom === "promo") {                                    // акція: назва, опис, дні тижня, час
+    const days = String(row.days || "").split(",").filter(Boolean);
+    return `<div class="it"><div class="ir1"><input ${at} data-f="title" placeholder="Назва акції" value="${esc(row.title)}" style="flex:1">${x}</div>
+      <textarea ${at} data-f="text" placeholder="Опис, умови">${esc(row.text)}</textarea>
+      <div class="wd">${WD.map((n, i) => `<label><input type="checkbox" ${at} data-wd="${i + 1}"${days.includes(String(i + 1)) ? " checked" : ""}>${n}</label>`).join("")}</div>
+      <p class="hint">Оберіть дні, коли діє акція. Якщо нічого не обрано — діє щодня.</p>
+      <div class="tr"><span>з</span><input type="time" ${at} data-f="from" value="${esc(row.from)}"><span>до</span><input type="time" ${at} data-f="to" value="${esc(row.to)}"></div>
+      <p class="hint">Час — необов’язково. Пусто = протягом усього дня. За цими днями й часом на сайті з’являється сповіщення «Зараз діє акція», а перед початком — «Сьогодні о …».</p>
+      <div class="tr"><span>з дати</span><input type="date" ${at} data-f="dfrom" value="${esc(row.dfrom)}"><span>до дати</span><input type="date" ${at} data-f="dto" value="${esc(row.dto)}"></div>
+      <p class="hint">Дати — необов’язково (напр. новорічна акція 20.12 – 31.12). Після останньої дати акція зникає з сайту сама.</p></div>`;
+  }
+  if (s.custom === "event") {                                    // подія: дата, час, назва, опис
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(row.date || "")), legacy = row.date && !iso;
+    return `<div class="it"><div class="ir1"><input type="date" ${at} data-f="date" value="${iso ? esc(row.date) : ""}" style="flex:1"><input type="time" ${at} data-f="time" value="${esc(row.time)}" style="flex:none;width:112px">${x}</div>
+      ${legacy ? `<p class="hint">Стара дата «${esc(row.date)}» — оберіть дату в календарі, інакше вона не зникне після події.</p>` : ""}
+      <input ${at} data-f="title" placeholder="Назва події" value="${esc(row.title)}" style="margin-top:6px">
+      <textarea ${at} data-f="text" placeholder="Опис">${esc(row.text)}</textarea>
+      <p class="hint">Після дати події вона зникає з сайту сама.</p></div>`;
+  }
+  const t = contactType(row), def = CONTACT_TYPES.find(c => c[0] === t) || CONTACT_TYPES[10];   // контакт: тип + значення
+  return `<div class="it"><div class="r1"><select ${at} data-f="type">${CONTACT_TYPES.map(c => `<option value="${c[0]}"${c[0] === t ? " selected" : ""}>${c[1]} ${c[2]}</option>`).join("")}</select>${x}</div>
+    ${t === "other" ? `<input ${at} data-f="label" placeholder="Назва (напр. Адміністратор)" value="${esc(row.label)}">` : ""}
+    <input ${at} data-f="text" placeholder="${esc(def[3])}" value="${esc(row.text)}" style="margin-top:6px">
+    ${t === "address" ? `<div class="geo"><button class="btn s" type="button" data-geo="${ri}">📍 ${row.geo ? "Змінити мітку на карті" : "Поставити мітку на карті"}</button><small>${row.geo ? "✓ мітку поставлено (" + esc(row.geo) + ")" : "без мітки карта покаже місце за текстом адреси"}</small>${row.geo ? `<button class="ic" type="button" data-geoclear="${ri}" style="width:32px;height:32px" aria-label="Прибрати мітку">✕</button>` : ""}</div>` : ""}</div>`;
+}
+function renderInfo() {
+  $("#infoSecs").innerHTML = INFO.map(s => `
+    <details class="day" data-isec="${s.key}"${openInfo.has(s.key) ? " open" : ""}>
+      <summary><span class="dn" style="min-width:0">${s.icon} ${s.title}</span><span class="sm"></span><span class="badge" data-cnt="${s.key}">${info[s.key].length}</span></summary>
+      <div class="body">
+        ${info[s.key].map((row, ri) => s.custom ? customRow(s, row, ri) : genericRow(s, row, ri)).join("")}
+        <button class="add" data-iadd="${s.key}">${s.add}</button>
+      </div></details>`).join("");
+}
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.dataset || !d.dataset.isec || d.tagName !== "DETAILS") return;
+  d.open ? openInfo.add(d.dataset.isec) : openInfo.delete(d.dataset.isec);
+}, true);
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.dataset || !t.dataset.isec || t.dataset.ri === undefined) return;
+  const row = info[t.dataset.isec][+t.dataset.ri];
+  if (t.dataset.wd) {                                           // дні тижня для акції
+    const set = new Set(String(row.days || "").split(",").filter(Boolean));
+    t.checked ? set.add(t.dataset.wd) : set.delete(t.dataset.wd);
+    row.days = [...set].sort().join(","); return;
+  }
+  row[t.dataset.f] = t.value;
+  if (t.dataset.f === "type") { if (t.value !== "address") delete row.geo; renderInfo(); }          // інші поля залежать від типу
+});
+document.addEventListener("click", e => {
+  const add = e.target.closest("[data-iadd]"), del = e.target.closest("[data-idel]");
+  const geo = e.target.closest("[data-geo]"), gclr = e.target.closest("[data-geoclear]");
+  if (geo) { openGeo(+geo.dataset.geo); return; }
+  if (gclr) { delete info.contacts[+gclr.dataset.geoclear].geo; renderInfo(); return; }
+  if (add) { const sec = INFO.find(s => s.key === add.dataset.iadd); info[sec.key].push(JSON.parse(JSON.stringify(sec.blank || {}))); openInfo.add(sec.key); renderInfo(); }
+  else if (del) { info[del.dataset.idel].splice(+del.dataset.ri, 1); openInfo.add(del.dataset.idel); renderInfo(); }
+});
+
+/* ---------- мітка на карті для адреси ---------- */
+let gmap = null, gmark = null, gRow = -1, gLL = null, lfLoading = null;
+function loadLeaflet() {
+  if (!document.getElementById("lfcss")) { const l = document.createElement("link"); l.id = "lfcss"; l.rel = "stylesheet"; l.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(l); }
+  if (window.L) return Promise.resolve();
+  if (lfLoading) return lfLoading;
+  return lfLoading = new Promise((res, rej) => { const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; s.onload = res; s.onerror = () => { lfLoading = null; rej(new Error("не вдалося завантажити карту — перевірте інтернет")); }; document.head.appendChild(s); });
+}
+function setMark(ll, move) {
+  gLL = ll; $("#geoLL").value = ll[0].toFixed(6) + ", " + ll[1].toFixed(6);
+  if (!gmap) return;
+  if (!gmark) { gmark = L.marker(ll, { draggable: true }).addTo(gmap); gmark.on("dragend", () => { const p = gmark.getLatLng(); setMark([p.lat, p.lng], false); }); }
+  else gmark.setLatLng(ll);
+  if (move) gmap.setView(ll, Math.max(gmap.getZoom(), 17));
+}
+async function geoFind() {
+  const q = $("#geoQ").value.trim(); if (!q) return;
+  try {
+    const r = await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uk&q=" + encodeURIComponent(q))).json();
+    if (r && r[0]) setMark([+r[0].lat, +r[0].lon], true); else showMsg("Адресу не знайдено — торкніться карти, щоб поставити мітку вручну");
+  } catch (e) { showMsg("Не вдалося знайти адресу: " + (e.message || e)); }
+}
+async function openGeo(ri) {
+  gRow = ri; const row = info.contacts[ri];
+  $("#geoModal").classList.add("on"); $("#geoQ").value = row.text || ""; $("#geoLL").value = row.geo || "";
+  try { await loadLeaflet(); } catch (e) { showMsg(e.message); return; }
+  L.Icon.Default.imagePath = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/";
+  if (!gmap) {
+    gmap = L.map("geoMap").setView([49.0, 31.4], 6);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(gmap);
+    gmap.on("click", ev => setMark([ev.latlng.lat, ev.latlng.lng], false));
+  }
+  setTimeout(() => gmap.invalidateSize(), 150);
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(row.geo || "");
+  if (gmark) { gmap.removeLayer(gmark); gmark = null; } gLL = null;
+  if (m) setMark([+m[1], +m[2]], true); else if (row.text) geoFind();
+}
+const closeGeo = () => $("#geoModal").classList.remove("on");
+$("#geoClose").addEventListener("click", closeGeo); $("#geoCancel").addEventListener("click", closeGeo);
+$("#geoFind").addEventListener("click", geoFind);
+$("#geoQ").addEventListener("keydown", e => { if (e.key === "Enter") geoFind(); });
+$("#geoApply").addEventListener("click", () => {
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec($("#geoLL").value);
+  if (!m) { showMsg("Формат координат: 50.7472, 25.3254"); return; }
+  setMark([+m[1], +m[2]], true);
+});
+$("#geoSave").addEventListener("click", () => {
+  if (!gLL) { showMsg("Спершу поставте мітку на карті"); return; }
+  info.contacts[gRow].geo = gLL[0].toFixed(6) + ", " + gLL[1].toFixed(6);
+  closeGeo(); renderInfo(); showMsg("✓ Мітку поставлено — натисніть «Зберегти» внизу");
+});
+
+/* ---------- стан сайту та сезону ---------- */
+function syncStatus() {
+  const s = info.status || {};
+  $("#stSeason").checked = !s.seasonClosed; $("#stSeasonMsg").value = s.seasonMsg || ""; $("#stSeasonDate").value = s.seasonDate || "";
+  $("#stSite").checked = !!s.siteClosed; $("#stSiteMsg").value = s.siteMsg || ""; $("#stSiteBack").value = s.siteBack || "";
+}
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.id || t.id.slice(0, 2) !== "st") return;
+  const s = info.status = info.status || {};
+  if (t.id === "stSeason") s.seasonClosed = !t.checked;
+  else if (t.id === "stSite") s.siteClosed = t.checked;
+  else if (t.id === "stSeasonMsg") s.seasonMsg = t.value;
+  else if (t.id === "stSeasonDate") s.seasonDate = t.value;
+  else if (t.id === "stSiteMsg") s.siteMsg = t.value;
+  else if (t.id === "stSiteBack") s.siteBack = t.value;
+});
+
+/* ---------- що зараз на екрані ТВ ---------- */
+const live = { tv1: null, tv2: null }; let srvOff = 0;
+const DAYN = { mon: "Понеділок", tue: "Вівторок", wed: "Середа", thu: "Четвер", fri: "П’ятниця", sat: "Субота", sun: "Неділя" };
+function markLive() {
+  document.querySelectorAll(".tile.now").forEach(e => e.classList.remove("now"));
+  const gc = $("#graphCard"); if (gc) gc.classList.remove("now");
+  const now = Date.now() + srvOff;
+  [["tv1", "ТВ 1", meta1], ["tv2", "ТВ 2", meta2]].forEach(([tv, name, meta]) => {
+    const el = $("#live" + tv.slice(0, 1).toUpperCase() + tv.slice(1)), s = live[tv]; if (!el) return;
+    if (!s || !s.ts) { el.className = "live off"; el.textContent = `${name}: ТВ ще не передавав свій стан (перевірте правила Firebase для «status» і оновіть сторінку ТВ)`; return; }
+    const age = Math.max(0, now - s.ts);
+    if (age > 150000) { el.className = "live off"; el.textContent = `○ ${name} не виходить на зв’язок — останній сигнал ${Math.round(age / 60000)} хв тому`; return; }
+    let what = "";
+    if (s.id === "graph") { what = "графік"; if (gc) gc.classList.add("now"); }
+    else if (DAYN[s.id]) what = "картинка дня (" + DAYN[s.id] + ")";
+    else { const i = meta.order.indexOf(s.id); what = i >= 0 ? `слайд № ${i + 1}` : "слайд"; }
+    document.querySelectorAll(`.tile[data-sid="${tv}:${s.id}"]`).forEach(t => t.classList.add("now"));
+    el.className = "live on"; el.textContent = `● ${name} на зв’язку · зараз на екрані: ${what}`;
+  });
+}
+function listenLive() {
+  sdb().ref(".info/serverTimeOffset").on("value", s => { srvOff = s.val() || 0; markLive(); });
+  ["tv1", "tv2"].forEach(tv => sdb().ref("status/" + tv).on("value", s => { live[tv] = s.val(); markLive(); }, () => markLive()));
+  setInterval(markLive, 20000);
+}
+async function saveAll() {                      // зберігає і графік, і інформацію для сайту
+  const btn = $("#saveBtn"), out = {};
+  if (!data || !data.days) { showMsg("Немає даних для збереження — оновіть сторінку"); return; }
+  INFO.forEach(s => { out[s.key] = info[s.key].filter(r => (s.need || s.fields.map(f => f[0])).some(k => String(r[k] || "").trim())).map(r => { const o = {}; s.fields.forEach(f => { if (String(r[f[0]] || "").trim()) o[f[0]] = String(r[f[0]]).trim(); }); return o; }); });
+  const stt = info.status || {};
+  out.status = { siteClosed: !!stt.siteClosed, siteMsg: String(stt.siteMsg || "").trim(), siteBack: String(stt.siteBack || ""), seasonClosed: !!stt.seasonClosed, seasonMsg: String(stt.seasonMsg || "").trim(), seasonDate: String(stt.seasonDate || "") };
+  out.warnInit = true;
+  btn.disabled = true; showMsg("Збереження…");
+  const lim = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), 10000))]);
+  try {
+    await lim(ref.set(JSON.parse(JSON.stringify(data))));
+    await lim(sdb().ref("slideMeta/info").set(out));
+    info = normInfo(JSON.parse(JSON.stringify(out))); renderInfo();
+    showMsg("✓ Збережено — сайт і ТВ оновляться за кілька секунд");
+  } catch (err) { console.error(err); showMsg("Помилка: " + friendly(err)); }
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
