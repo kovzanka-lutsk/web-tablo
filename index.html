@@ -78,7 +78,7 @@
   /* кожен розділ — «слайд» на весь екран із плавною появою */
   .sl{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:84px 0 24px;scroll-snap-align:start;scroll-snap-stop:always}
   @media(max-width:720px){.sl{padding:78px 0 14px}}
-  .sl>section{opacity:0;transform:translateY(44px) scale(.97);transition:opacity .26s ease-out,transform .3s cubic-bezier(.2,.9,.25,1)}
+  .sl>section{opacity:0;transform:translateY(36px) scale(.98);transition:opacity .55s ease-out,transform .65s cubic-bezier(.22,.8,.25,1)}
   .sl.in>section{opacity:1;transform:none}
   @media(prefers-reduced-motion:reduce){.sl>section{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
   section{background:var(--card);border:2px solid #9cc7ff;border-radius:22px;padding:20px 18px;box-shadow:0 8px 30px rgba(0,10,50,.45)}
@@ -180,10 +180,12 @@
   @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
   #promoNow b{display:block;font-size:16px;font-weight:900}
   #promoNow span{display:block;font-size:13.5px;font-weight:600;opacity:.95;margin-top:2px;line-height:1.45}
+  #promoNow .pn.soon{background:linear-gradient(135deg,#1c52d6,#0f3aa5);border-color:#8db7ff;box-shadow:0 8px 26px rgba(0,20,90,.4)}
   #promoNow em{display:block;font-style:normal;font-size:12px;font-weight:800;margin-top:4px;opacity:.9}
 
   /* події, корисне, правила */
   .ev2{display:flex;gap:12px;align-items:flex-start}
+  .ev2 .d small{display:block;font-size:10.5px;font-weight:700;opacity:.9;margin-top:2px}
   .ev2 .d{flex:none;min-width:74px;text-align:center;background:linear-gradient(#2a68e6,#1745b8);color:#fff;border-radius:12px;padding:8px;font-weight:900;font-size:13px}
   .tipg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
   .tip{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:13px 15px;background:linear-gradient(145deg,#eaf3ff,#dbeaff);border:1.5px solid #b5d3fb;font-size:14px;font-weight:600;line-height:1.5}
@@ -324,7 +326,7 @@
   function priceCard(r) {
     const wk = r.wk || r.price, we = r.we, both = wk && we;
     const col = (cls, lab, v) => `<div class="pcol${cls}"><small>${lab}</small><b>${priceVal(v)}</b></div>`;
-    return `<div class="pcard"><div class="pn">${esc(r.name)}</div><div class="pcols${both ? "" : " one"}">${wk ? col("", "Будні", wk) : ""}${we ? col(" we", "Вихідні та святкові", we) : ""}</div></div>`;
+    return `<div class="pcard"><div class="pn">${esc(r.name)}</div><div class="pcols${both ? "" : " one"}">${wk ? col("", "Будні", wk) : ""}${we ? col(" we", "Вихідні", we) : ""}</div></div>`;
   }
   const freeBox = items => items.map(r => `<div class="free"><span>🎈</span><div>${esc(r.text)}</div></div>`).join("");
   const rentBox = items => items.map(r => `<div class="rent"><span>⛸️</span><div>${esc(r.text)}</div></div>`).join("");
@@ -334,13 +336,14 @@
   /* ---------- акції: дні тижня, «діє зараз» ---------- */
   let promoDay = "all";
   const hhmm = t => (String(t || "").match(/^\d{1,2}:\d{2}/) || [""])[0];
-  const allPromos = () => arr(info.promos).filter(r => r.title || r.text);
+  const allPromos = () => arr(info.promos).filter(r => (r.title || r.text) && !promoExpired(r));   // завершені акції зникають самі
   const todayNum = () => (new Date().getDay() + 6) % 7 + 1;
   function promoWhen(p) {
     const d = promoDays(p), every = d.length === 7;
     const days = every ? '<span class="dchip on">щодня</span>' : WD.map((n, i) => `<span class="dchip${d.includes(i + 1) ? " on" : ""}">${n}</span>`).join("");
     const f = hhmm(p.from), t = hhmm(p.to), time = f && t ? `${f} – ${t}` : f ? `від ${f}` : t ? `до ${t}` : "";
-    return `<div class="pw">${days}${time ? `<span class="ptime">🕒 ${time}</span>` : ""}</div>`;
+    const a = isoD(p.dfrom), b = isoD(p.dto), per = a && b ? `${fmtDM(a)} – ${fmtDM(b)}` : a ? `з ${fmtDM(a)}` : b ? `до ${fmtDM(b)}` : "";
+    return `<div class="pw">${days}${time ? `<span class="ptime">🕒 ${time}</span>` : ""}${per ? `<span class="ptime">📅 ${per}</span>` : ""}</div>`;
   }
   function promoCards() {
     const list = allPromos().filter(p => promoDay === "all" || promoDays(p).includes(+promoDay));
@@ -358,12 +361,15 @@
     const td = todayNum(), ps = allPromos().filter(p => promoDays(p).includes(td));
     return ps.length ? `Сьогодні (${WD[td - 1]}): <b>${ps.map(p => esc(p.title || "акція")).join(", ")}</b>` : `Сьогодні (${WD[td - 1]}) акцій немає`;
   }
-  function promoNowUpdate() {                                    // сповіщення «Зараз діє акція»
-    const box = $("#promoNow"), st = info.status || {}, closed = st.seasonClosed || st.siteClosed;
-    const act = closed ? [] : allPromos().filter(p => promoActiveNow(p));
+  function promoNowUpdate() {                                    // сповіщення за графіком акцій: «Зараз діє» і «Сьогодні о …»
+    const box = $("#promoNow"), st = info.status || {}, closed = st.seasonClosed || st.siteClosed, ps = closed ? [] : allPromos();
+    const act = ps.filter(p => promoActiveNow(p)), soon = ps.filter(p => promoUpcomingToday(p));
+    const clip = p => p.text ? `<span>${esc(p.text).replace(/\n/g, " · ")}</span>` : "";
     box.innerHTML = act.slice(0, 3).map(p => { const t = hhmm(p.to);
-      return `<div class="pn"><span class="dot"></span><div><b>Зараз діє акція: ${esc(p.title)}</b>${p.text ? `<span>${esc(p.text).replace(/\n/g, " · ")}</span>` : ""}${t ? `<em>діє до ${t}</em>` : ""}</div></div>`; }).join("");
-    box.style.display = act.length ? "block" : "none";
+        return `<div class="pn"><span class="dot"></span><div><b>Зараз діє акція: ${esc(p.title)}</b>${clip(p)}${t ? `<em>діє до ${t}</em>` : ""}</div></div>`; }).join("")
+      + soon.slice(0, 2).map(p => { const f = hhmm(p.from), t = hhmm(p.to);
+        return `<div class="pn soon"><span class="dot"></span><div><b>Сьогодні о ${f}: ${esc(p.title)}</b>${clip(p)}<em>${t ? `діятиме з ${f} до ${t}` : `починається о ${f}`}</em></div></div>`; }).join("");
+    box.style.display = act.length || soon.length ? "block" : "none";
   }
 
   /* ---------- побудова сторінки ---------- */
@@ -377,7 +383,8 @@
   function render() {
     const st = info.status || {}, secs = [];
     document.body.classList.toggle("siteclosed", !!st.siteClosed);
-    $("#closedMsg").textContent = st.siteMsg || "Ми оновлюємо сайт. Будь ласка, зайдіть пізніше.";
+    const bk = st.siteBack ? new Date(st.siteBack) : null;
+    $("#closedMsg").textContent = (st.siteMsg || "Ми оновлюємо сайт. Будь ласка, зайдіть пізніше.") + (bk && bk > new Date() ? `\nОрієнтовно відкриємось: ${bk.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })} о ${String(bk.getHours()).padStart(2, "0")}:${String(bk.getMinutes()).padStart(2, "0")}` : "");
     const sp = $("#seasonPill"), spm = $("#seasonMsg");
     const sd = seasonDate(st.seasonDate);
     sp.className = "sp show" + (st.seasonClosed ? " off" : "");
@@ -406,8 +413,10 @@
         <div class="pf" id="promoPills">${promoPills()}</div><p class="ptd" id="promoToday">${promoToday()}</p>
         <div class="grid" id="promoGrid">${promoCards()}</div></section>`]);
 
-    const events = arr(info.events).filter(r => r.title || r.text || r.date);
-    if (events.length) secs.push(["events", "Події", `<section><h2>📅 Майбутні події</h2><div class="grid">${events.map(r => `<div class="pc"><div class="ev2">${r.date ? `<div class="d">${esc(r.date)}</div>` : ""}<div><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div></div></div>`).join("")}</div></section>`]);
+    const today0 = dayStart(new Date());
+    const events = arr(info.events).filter(r => (r.title || r.text || r.date) && !(isoD(r.date) && isoD(r.date) < today0))       // минулі події ховаємо
+      .sort((x, y) => (isoD(x.date) || new Date(9e12)) - (isoD(y.date) || new Date(9e12)));
+    if (events.length) secs.push(["events", "Події", `<section><h2>📅 Майбутні події</h2><div class="grid">${events.map(r => `<div class="pc"><div class="ev2">${r.date ? `<div class="d">${isoD(r.date) ? `${fmtDM(isoD(r.date))}<small>${WD[(isoD(r.date).getDay() + 6) % 7]}${r.time ? " · " + esc(r.time) : ""}</small>` : esc(r.date)}</div>` : ""}<div><div class="h">${esc(r.title)}</div>${r.text ? `<div class="p">${esc(r.text)}</div>` : ""}</div></div></div>`).join("")}</div></section>`]);
 
     const tips = d("tips").filter(r => r.text);
     if (tips.length) secs.push(["tips", "Корисне", `<section><h2>🧣 Корисна інформація перед візитом</h2><div class="tipg">${tips.map(r => `<div class="tip"><i>✓</i><div>${esc(r.text)}</div></div>`).join("")}</div></section>`]);
@@ -454,8 +463,8 @@
   function animateTo(y1, done) {
     y1 = Math.max(0, Math.min(maxY(), Math.round(y1)));
     const y0 = scrollY; if (Math.abs(y1 - y0) < 2) { if (done) done(); return; }
-    busy = true; const t0 = performance.now(), D = REDUCED ? 1 : 260;
-    (function f(now) { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); scrollTo(0, y0 + (y1 - y0) * e);
+    busy = true; const t0 = performance.now(), D = REDUCED ? 1 : 620;
+    (function f(now) { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; scrollTo(0, y0 + (y1 - y0) * e);   // плавний старт і плавне гальмування
       if (k < 1) requestAnimationFrame(f); else { busy = false; lastJump = performance.now(); if (done) done(); } })(t0);
   }
   function jumpTo(el) { animateTo(el.id === "top" ? 0 : topOf(el)); }
@@ -473,7 +482,7 @@
     const now = performance.now(), dt = now - lastWheel; lastWheel = now;
     if (Math.abs(e.deltaY) < 4) return;
     const dir = e.deltaY > 0 ? 1 : -1;
-    if (busy || now - lastJump < 380 || (now - lastJump < 1400 && dt < 90)) { e.preventDefault(); return; }   // не реагуємо на «інерцію» тачпада
+    if (busy || now - lastJump < 420 || (now - lastJump < 1500 && dt < 90)) { e.preventDefault(); return; }   // не реагуємо на «інерцію» тачпада
     if (canScrollInside(dir)) return;
     e.preventDefault(); go(dir);
   }, { passive: false });
