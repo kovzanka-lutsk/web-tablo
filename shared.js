@@ -241,12 +241,35 @@ function promoDays(p) {                      // "1,3,5" → [1,3,5]; порож�
   return d.length && d.length < 7 ? d : [1, 2, 3, 4, 5, 6, 7];
 }
 const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim()); return m ? +m[1] * 60 + +m[2] : null; };
+const pad2 = n => String(n).padStart(2, "0");
+const isoD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || "").trim()); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const fmtDM = d => pad2(d.getDate()) + "." + pad2(d.getMonth() + 1);
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function promoDateOk(p, now) {               // чи сьогодні в межах дат акції (дата «з» — «до», необов’язково)
+  const t = dayStart(now instanceof Date ? now : new Date()), a = isoD(p.dfrom), b = isoD(p.dto);
+  return !(a && t < a) && !(b && t > b);
+}
+function promoExpired(p, now) { const b = isoD(p.dto); return !!b && dayStart(now instanceof Date ? now : new Date()) > b; }
 function promoActiveNow(p, now) {            // чи діє акція зараз (за місцевим часом пристрою)
   now = now instanceof Date ? now : new Date();
   const wd = (now.getDay() + 6) % 7 + 1, cur = now.getHours() * 60 + now.getMinutes();
-  if (!promoDays(p).includes(wd)) return false;
+  if (!promoDays(p).includes(wd) || !promoDateOk(p, now)) return false;
   const a = toMin(p.from), b = toMin(p.to);
   if (a === null && b === null) return true;
   if (a !== null && b !== null) return a <= b ? (cur >= a && cur < b) : (cur >= a || cur < b);
   return a !== null ? cur >= a : cur < b;
+}
+function promoUpcomingToday(p, now) {        // акція сьогодні ще почнеться (є час «з», який не настав)
+  now = now instanceof Date ? now : new Date();
+  const wd = (now.getDay() + 6) % 7 + 1, cur = now.getHours() * 60 + now.getMinutes(), a = toMin(p.from);
+  return a !== null && cur < a && promoDays(p).includes(wd) && promoDateOk(p, now);
+}
+function parseRange(str) {                   // «07.12 - 13.12» → { a, b } (дати початку й кінця)
+  const m = /(\d{1,2})\.(\d{1,2})\s*[-–—]\s*(\d{1,2})\.(\d{1,2})/.exec(String(str || "")); if (!m) return null;
+  const now = new Date(), y = now.getFullYear(); let best = null;
+  for (const yy of [y - 1, y, y + 1]) {
+    const a = new Date(yy, +m[2] - 1, +m[1]); let b = new Date(yy, +m[4] - 1, +m[3]); if (b < a) b = new Date(yy + 1, +m[4] - 1, +m[3]);
+    const t = now < a ? a - now : now > b ? now - b : 0; if (!best || t < best.t) best = { a, b, t };
+  }
+  return best;
 }
